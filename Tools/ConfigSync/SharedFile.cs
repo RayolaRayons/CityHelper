@@ -24,6 +24,40 @@ internal static class SharedFile
         return copy.ToArray();
     }
 
+    /// <summary>
+    /// True if the two files hold the same bytes. They are read in blocks, so two very large logs are compared without
+    /// holding either of them in memory. Works on files the game has open.
+    /// </summary>
+    public static bool SameBytes(string a, string b)
+    {
+        using var first = new FileStream(a, FileMode.Open, FileAccess.Read, AllowOthers, 1 << 16);
+        using var second = new FileStream(b, FileMode.Open, FileAccess.Read, AllowOthers, 1 << 16);
+        if (first.Length != second.Length)
+            return false;
+
+        var x = new byte[1 << 16];
+        var y = new byte[1 << 16];
+        while (true)
+        {
+            int n = Fill(first, x);
+            int m = Fill(second, y);
+            if (n != m)
+                return false;
+            if (n == 0)
+                return true;
+            if (!x.AsSpan(0, n).SequenceEqual(y.AsSpan(0, m)))
+                return false;
+        }
+    }
+
+    private static int Fill(Stream stream, byte[] buffer)
+    {
+        int total = 0, read;
+        while (total < buffer.Length && (read = stream.Read(buffer, total, buffer.Length - total)) > 0)
+            total += read;
+        return total;
+    }
+
     public static string ReadAllText(string path)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, AllowOthers);

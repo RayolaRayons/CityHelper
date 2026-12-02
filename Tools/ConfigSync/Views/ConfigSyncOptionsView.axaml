@@ -7,7 +7,7 @@
   <StackPanel Spacing="14">
 
     <CheckBox Content="Validate orphaned daily logs when merging logs" IsChecked="{Binding ValidateOrphanedLogs}"
-              ToolTip.Tip="A daily log that is already fully inside a weekly or monthly log is moved to the Archive folder instead of being kept or copied back from the sync folder." />
+              ToolTip.Tip="With Merge Logs: a daily log that is in only one of the two folders is checked against the weekly or monthly log of its period (the logs of both folders taken together, after they have been merged). If every entry is already in it, the daily log is moved to the Archive folder instead of being copied across, and the weekly or monthly log goes to both folders." />
 
     <TextBlock Text="Backup location" FontWeight="SemiBold" />
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">

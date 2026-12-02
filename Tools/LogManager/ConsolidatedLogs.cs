@@ -21,26 +21,38 @@ public sealed class ConsolidatedLogs
     private readonly List<Candidate> _candidates = new();
     private readonly Dictionary<string, Dictionary<string, int>> _entryCounts = new(StringComparer.OrdinalIgnoreCase);
 
-    public ConsolidatedLogs(string logDir)
+    public ConsolidatedLogs(string logDir) : this(new[] { logDir })
     {
-        if (!Directory.Exists(logDir))
-            return;
-        try
+    }
+
+    /// <summary>
+    /// The weekly / monthly logs of several folders (for example the local logs and the sync folder). A daily log counts
+    /// as merged when its entries are all in the logs of its period taken together, so a weekly log that has one entry
+    /// in one folder and another in the other folder still covers a day with both.
+    /// </summary>
+    public ConsolidatedLogs(IEnumerable<string> logDirs)
+    {
+        foreach (var logDir in logDirs)
         {
-            foreach (var file in Directory.EnumerateFiles(logDir, "chatlog*.txt", SearchOption.TopDirectoryOnly))
+            if (!Directory.Exists(logDir))
+                continue;
+            try
             {
-                var m = Name.Match(System.IO.Path.GetFileName(file));
-                if (!m.Success || !DateTime.TryParseExact(m.Groups[2].Value, "yyyy-MM-dd",
-                        System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var start))
-                    continue;
-                bool weekly = m.Groups[1].Value.Equals("Weekly", StringComparison.OrdinalIgnoreCase);
-                var end = weekly ? start.AddDays(6) : new DateTime(start.Year, start.Month, 1).AddMonths(1).AddDays(-1);
-                _candidates.Add(new Candidate(file, start, end));
+                foreach (var file in Directory.EnumerateFiles(logDir, "chatlog*.txt", SearchOption.TopDirectoryOnly))
+                {
+                    var m = Name.Match(System.IO.Path.GetFileName(file));
+                    if (!m.Success || !DateTime.TryParseExact(m.Groups[2].Value, "yyyy-MM-dd",
+                            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var start))
+                        continue;
+                    bool weekly = m.Groups[1].Value.Equals("Weekly", StringComparison.OrdinalIgnoreCase);
+                    var end = weekly ? start.AddDays(6) : new DateTime(start.Year, start.Month, 1).AddMonths(1).AddDays(-1);
+                    _candidates.Add(new Candidate(file, start, end));
+                }
             }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // an unreadable folder has no consolidated logs we know of
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // an unreadable folder has no consolidated logs we know of
+            }
         }
     }
 

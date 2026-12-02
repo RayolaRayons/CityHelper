@@ -225,7 +225,7 @@ in the settings folder. Exit code: 0 done, 1 a problem was reported, 2 bad comma
         int errors = 0;
         foreach (var (item, result) in items)
         {
-            output.Line($"  {item}: {result.Copied} copied" + (result.Merged > 0 ? $", {result.Merged} merged" : "") + $", {result.UpToDate} up to date");
+            output.Line($"  {item}: {result.Copied} copied" + (result.Merged > 0 ? $", {result.Merged} merged" : "") + (result.Discarded > 0 ? $", {result.Discarded} discarded (already in a weekly / monthly log)" : "") + $", {result.UpToDate} up to date");
             foreach (var e in result.Errors) { output.Line("    ERROR " + e); errors++; }
         }
         return errors > 0 ? 1 : 0;

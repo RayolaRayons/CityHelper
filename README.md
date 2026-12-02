@@ -43,7 +43,7 @@ Other switches: `-SkipTests`, `-SkipInstaller`, `-Runtime`.
 
 ## Command line
 `CityHelper.exe /Command [/Command ...] [options]` runs functions without opening the window (for scheduled tasks and scripts). Commands run in the order given:
-- `/ConfigSync` Config Sync's copy process (newer side copied across, logs merged)
+- `/ConfigSync` Config Sync's copy process (newer side copied across, logs merged: see *Config Sync log merging*)
 - `/MergeLog` merge the daily logs into weekly / monthly logs (Options > Logs > Merge type; `/type:weekly|monthly` overrides). With *System channel fix: At merge* the files are fixed first.
 - `/FixChannels` insert channels (`[Combat] [System] [Reward] [Auction]`) into lines that have none
 - `/FixSystem` a timestamp used as a channel, e.g. `[05:53]`, becomes `[System]`
@@ -56,6 +56,13 @@ The **Scheduler** tab of Config Sync & Backup creates Windows Task Scheduler tas
 
 ## Private logs (Logs > Private)
 `accounts\<account>\logs\private` has one file per person you talked to, named for their account. A line is `MM-dd-yyyy HH:mm:ss Name: text`; one that starts with `-->` is a tell you sent to that character, the others are messages from them. The **Private** tab picks the account from a dropdown, shows or hides the date, time and name (and sent / received messages), and searches the messages. **Scan Characters** reads every private log once and keeps the character names of each file in `Cache\PrivateLogs\characters.json` (a log that has not changed is skipped on the next scan; progress shows in the status bar), so **Find account by character** can look a character up by name and open the account it was seen in. Picking a character opens its account at once and reads that log from disk again (an open chat included), clearing any message search. Each folder's last scan time is kept in the ini (`[PrivateLogs.Scans]`); when the tab loads, only the logs modified after that time are scanned again (a folder never scanned is left to **Scan Characters**), and a log that has changed since the last scan is brought up to date when it is opened. **Remove AFK Messages** takes every message that contains `[AUTO-REPLY -- User is away]` (sent or received, with any lines that continue it) out of the open log, after asking and saying how many there are. The lines that stay are written back unchanged (line endings and text included); a copy of the log is kept first when the Log Manager option *Keep copies* is on (in its copies folder, by default `Archive` in the logs folder), and a log the game has open is skipped.
+
+## Config Sync log merging
+With **Merge Logs** (the logs folder) and **Merge Private Logs** (`logs\private`) on, a sync merges instead of copying the newer side:
+- A file on one side only is copied to the other. A file on both sides with different content is merged: the unique lines of both, ordered by the timestamp each line starts with (`yyyy-MM-dd` for chat logs, `MM-dd-yyyy` for private logs), and the **same file is written to both sides**. A line repeated inside one file is kept as many times as the file with the most copies has it.
+- This applies to private logs and to weekly / monthly logs that changed, and to any daily logs that differ. The weekly and monthly logs are brought up to date first.
+- With **Validate orphaned daily logs when merging logs**: a daily log that is in only one of the two folders is checked against the weekly or monthly log of its period (the logs of both folders taken together). If every entry is already in it, the daily log is **discarded** (moved to the `Archive` folder of the side it was on) rather than copied across, and the weekly / monthly log goes to both sides. A log the game has open is not discarded, and nothing is discarded if a weekly / monthly log could not be brought up to date.
+- Merging reads both files into memory, so a log over 250 MB is skipped with a message (in the Log Manager, *Remove AFK Messages* shrinks a private log that is mostly auto-replies). Files are compared in blocks, so large logs are not loaded just to see whether they differ.
 
 ## Log Manager options in short
 (The Log Manager part of Options > Logs.)

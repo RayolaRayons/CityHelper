@@ -9,6 +9,10 @@ public sealed class CopyResult
     public int Copied { get; set; }
     public int Merged { get; set; }
     public int UpToDate { get; set; }
+
+    /// <summary>Daily logs that were already inside a weekly / monthly log and were moved to the Archive folder.</summary>
+    public int Discarded { get; set; }
+
     public List<string> Errors { get; } = new();
 
     public void Add(CopyResult other)
@@ -16,6 +20,7 @@ public sealed class CopyResult
         Copied += other.Copied;
         Merged += other.Merged;
         UpToDate += other.UpToDate;
+        Discarded += other.Discarded;
         Errors.AddRange(other.Errors);
     }
 }

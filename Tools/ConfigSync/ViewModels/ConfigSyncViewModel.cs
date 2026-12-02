@@ -188,7 +188,7 @@ public sealed partial class ConfigSyncViewModel : ViewModelBase
         await RefreshAsync();     // also clears the busy state (the rows are rebuilt)
 
         var summary = $"Synced {(rows.Count == 1 ? rows[0].Name : rows.Count + " items")}: " +
-                      $"{total.Copied} file(s) copied, {(total.Merged > 0 ? total.Merged + " merged, " : "")}{total.UpToDate} already up to date.";
+                      $"{total.Copied} file(s) copied, {(total.Merged > 0 ? total.Merged + " merged, " : "")}{(total.Discarded > 0 ? total.Discarded + " discarded (already in a weekly / monthly log), " : "")}{total.UpToDate} already up to date.";
         if (total.Errors.Count > 0)
             summary += $" {total.Errors.Count} error(s): " + string.Join("; ", total.Errors.Take(3)) +
                        (total.Errors.Count > 3 ? "; ..." : "");

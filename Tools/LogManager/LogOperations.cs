@@ -469,4 +469,11 @@ public static class LogOperations
 
     private static void MoveToArchive(string logDir, string file, string? copiesFolder) =>
         File.Move(file, ArchivePath(logDir, file, copiesFolder));
+
+    /// <summary>
+    /// Moves one log into the Archive folder of <paramref name="logDir"/> (or <paramref name="copiesFolder"/> when one is
+    /// set). Nothing already archived is overwritten: a second file with the name becomes "name (2).txt".
+    /// </summary>
+    public static void ArchiveFile(string logDir, string file, string? copiesFolder = null) =>
+        MoveToArchive(logDir, file, copiesFolder);
 }
