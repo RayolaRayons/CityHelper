@@ -126,7 +126,7 @@
             </Button.Flyout>
           </Button>
         </StackPanel>
-        <TextBlock Grid.Column="1" Text="{Binding ToolStatus}" Foreground="White" FontSize="12"
+        <TextBlock Grid.Column="1" Text="{Binding StatusLine}" Foreground="White" FontSize="12"
                    VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0,10,0"
                    TextTrimming="CharacterEllipsis" />
       </Grid>

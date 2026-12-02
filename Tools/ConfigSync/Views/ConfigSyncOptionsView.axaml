@@ -9,6 +9,14 @@
     <CheckBox Content="Validate orphaned daily logs when merging logs" IsChecked="{Binding ValidateOrphanedLogs}"
               ToolTip.Tip="A daily log that is already fully inside a weekly or monthly log is moved to the Archive folder instead of being kept or copied back from the sync folder." />
 
+    <TextBlock Text="Backup location" FontWeight="SemiBold" />
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+      <TextBox Text="{Binding BackupLocation}" PlaceholderText="{Binding BackupLocationHint}" />
+      <Button Grid.Column="1" Content="Browse..." Click="OnBrowseBackup" />
+    </Grid>
+    <TextBlock Text="Where Create Backup saves its zip files, for every installation. Left empty, backups go in a folder called Backup inside the default installation's sync folder."
+               Opacity="0.65" FontSize="11" TextWrapping="Wrap" />
+
     <TextBlock Text="These settings are for the installation selected in the status bar. Pick another installation there to change its settings."
                Opacity="0.65" FontSize="11" TextWrapping="Wrap" />
 
@@ -42,17 +50,35 @@
               </Grid>
 
               <TextBlock Text="Options" FontWeight="SemiBold" Margin="0,6,0,0" />
-              <CheckBox Content="Merge Logfiles" IsChecked="{Binding MergeLogfiles}" />
+              <CheckBox Content="Merge Logs" IsChecked="{Binding MergeLogfiles}" />
               <CheckBox Content="Merge Private Logs" IsChecked="{Binding MergePrivateLogs}" />
 
-              <TextBlock Text="Items to sync" FontWeight="SemiBold" Margin="0,6,0,0" />
-              <ItemsControl ItemsSource="{Binding ItemToggles}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:ItemToggle">
-                    <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsChecked}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <TextBlock Text="Items" FontWeight="SemiBold" Margin="0,6,0,0" />
+              <TextBlock Text="Config Sync keeps the ticked items in step with the sync folder. Backup saves the ticked items in every backup of this installation."
+                         Opacity="0.65" FontSize="11" TextWrapping="Wrap" />
+              <Border BorderBrush="{DynamicResource ChBorder}" BorderThickness="1" Padding="8" HorizontalAlignment="Left">
+                <StackPanel Spacing="2">
+                  <Grid ColumnDefinitions="190,100,80">
+                    <TextBlock Text="Item" FontWeight="SemiBold" Opacity="0.8" />
+                    <TextBlock Grid.Column="1" Text="Config Sync" FontWeight="SemiBold" Opacity="0.8" HorizontalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="Backup" FontWeight="SemiBold" Opacity="0.8" HorizontalAlignment="Center" />
+                  </Grid>
+                  <Border Height="1" Background="{DynamicResource ChBorder}" Margin="0,2" />
+                  <ItemsControl ItemsSource="{Binding ItemRows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ItemRow">
+                        <Grid ColumnDefinitions="190,100,80">
+                          <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" />
+                          <CheckBox Grid.Column="1" IsChecked="{Binding Sync}" HorizontalAlignment="Center" MinWidth="0"
+                                    ToolTip.Tip="Keep this item in step with the sync folder" />
+                          <CheckBox Grid.Column="2" IsChecked="{Binding Backup}" HorizontalAlignment="Center" MinWidth="0"
+                                    ToolTip.Tip="Save this item in backups" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
             </StackPanel>
           </StackPanel>
         </DataTemplate>

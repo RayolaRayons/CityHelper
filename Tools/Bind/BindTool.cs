@@ -15,7 +15,7 @@ public sealed class BindTool : ITool
 
     public BindTool(AppState state) => _vm = new(() => new BindViewModel(state));
 
-    public string Name => "Bind";
+    public string Name => "Binds";
 
     public ViewModelBase CreateViewModel(AppState state) => _vm.Value;
 

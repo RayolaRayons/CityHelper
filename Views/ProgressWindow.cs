@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using CityHelper.Services;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -63,7 +64,13 @@ public sealed class ProgressWindow : Window
     public static async Task<T> RunAsync<T>(Window owner, string title, Func<IProgress<(string Message, int Done, int Total)>, CancellationToken, Task<T>> job)
     {
         var window = new ProgressWindow(title);
-        var progress = new Progress<(string Message, int Done, int Total)>(p => window.Report(p.Message, p.Done, p.Total));
+        // The status bar shows the same thing the box does (what it is on and how many of how many)
+        var progress = new Progress<(string Message, int Done, int Total)>(p =>
+        {
+            window.Report(p.Message, p.Done, p.Total);
+            AppStatus.Report(title, p.Message, p.Done, p.Total);
+        });
+        AppStatus.Report(title, "starting...", 0, 0);
         var shown = window.ShowDialog(owner);
         try
         {
@@ -71,6 +78,7 @@ public sealed class ProgressWindow : Window
         }
         finally
         {
+            AppStatus.Clear();
             window._finished = true;
             window.Close();
             await shown;

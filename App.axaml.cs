@@ -53,8 +53,8 @@ public partial class App : Application
     private static MainWindow NewMainWindow()
     {
         var window = new MainWindow { DataContext = new MainViewModel() };
-        // First run (or nothing cached yet): offer to load the macro images
-        window.Opened += async (_, _) => await MacroImageUi.PromptFirstRunAsync(window);
+        // Nothing cached yet (and no built-in copy): download the macro images, shown in the status bar
+        window.Opened += async (_, _) => await MacroImageUi.DownloadIfMissingAsync(window);
         return window;
     }
 

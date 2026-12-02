@@ -1,26 +1,27 @@
 using System;
-using System.Collections.Generic;
 using System.Windows.Input;
-using CityHelper.Ribbon;
 using CityHelper.Services;
 using CityHelper.Tools.ConfigSync.ViewModels;
 using CityHelper.ViewModels;
 
 namespace CityHelper.Tools.ConfigSync;
 
-/// <summary>Compares local game config files with a sync folder, per environment.</summary>
+/// <summary>
+/// Config Sync (compares the local game config files with a sync folder, per environment) and Backup (zipped snapshots of
+/// the same items, with recovery) in one tool, with one options page for both.
+/// </summary>
 public sealed class ConfigSyncTool : ITool
 {
     private readonly AppState _state;
-    private readonly Lazy<ConfigSyncViewModel> _vm;
+    private readonly Lazy<ConfigSyncBackupViewModel> _vm;
 
     public ConfigSyncTool(AppState state)
     {
         _state = state;
-        _vm = new(() => new ConfigSyncViewModel(state));
+        _vm = new(() => new ConfigSyncBackupViewModel(state));
     }
 
-    public string Name => "Config Sync";
+    public string Name => "Config Sync & Backup";
 
     public ViewModelBase CreateViewModel(AppState state) => _vm.Value;
 
@@ -29,11 +30,11 @@ public sealed class ConfigSyncTool : ITool
     public OptionsSectionViewModel? CreateOptionsSection()
     {
         var options = ConfigSyncViewModel.CreateOptions(_state);
-        // The pane re-scans after a save, if it has been shown
+        // The panes read the new settings after a save, if the tool has been shown
         options.Saved = () =>
         {
             if (_vm.IsValueCreated)
-                _ = _vm.Value.RefreshAsync();
+                _vm.Value.RefreshAll();
         };
         return options;
     }

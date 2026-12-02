@@ -112,6 +112,12 @@ public sealed class FileNode : VfsNode
 
     public bool Packed { get; }
 
+    /// <summary>Folder path below the mount root (the top level folder), e.g. "texture_library/GUI"; empty at the top.</summary>
+    public string FolderPath => Parent?.RelativePath ?? "";
+
+    /// <summary>Full path below the mount root including the file name, e.g. "texture_library/GUI/icon.texture".</summary>
+    public string FullPath => FolderPath.Length == 0 ? Name : FolderPath + "/" + Name;
+
     public DateTime ModifiedLocal => DateTimeOffset.FromUnixTimeSeconds(Modified).LocalDateTime;
 
     /// <summary>The file's bytes, inflated if it is stored compressed.</summary>

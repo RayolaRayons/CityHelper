@@ -23,6 +23,7 @@ public class MainViewModel : ViewModelBase
     public MainViewModel()
     {
         ToolMenus.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasToolMenus));
+        AppStatus.Changed += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(StatusLine)));
         State = new AppState();
 
         // The System section (information, about, installations and every tool's options) is always last
@@ -71,17 +72,24 @@ public class MainViewModel : ViewModelBase
                 if (value is INotifyPropertyChanged now)
                     now.PropertyChanged += OnContentPropertyChanged;
                 OnPropertyChanged(nameof(ToolStatus));
+                OnPropertyChanged(nameof(StatusLine));
             }
         }
     }
 
-    /// <summary>The selected tool's status text (shown at the right of the status bar), if it provides one.</summary>
+    /// <summary>The selected tool's status text, if it provides one.</summary>
     public string ToolStatus => (_currentContent as IStatusSource)?.StatusBarText ?? "";
+
+    /// <summary>What the status bar shows at the right: a download in progress, otherwise the selected tool's status.</summary>
+    public string StatusLine => AppStatus.Text.Length > 0 ? AppStatus.Text : ToolStatus;
 
     private void OnContentPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(IStatusSource.StatusBarText))
+        {
             OnPropertyChanged(nameof(ToolStatus));
+            OnPropertyChanged(nameof(StatusLine));
+        }
     }
 
     private void OnToolChanged(ITool? tool)

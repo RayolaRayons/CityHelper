@@ -28,7 +28,8 @@
     <StackPanel DockPanel.Dock="Top" Spacing="8">
       <StackPanel Orientation="Horizontal" Spacing="12">
         <Button Content="Sync All" Command="{Binding SyncAllCommand}" Padding="18,6" />
-        <Button Content="Refresh" Command="{Binding RefreshCommand}" Padding="14,6" />
+        <Button Content="Refresh" Command="{Binding RefreshCommand}" Padding="14,6"
+                ToolTip.Tip="Compare the local files and the sync folder again (F5)" />
         <TextBlock Text="{Binding EnvironmentText}" VerticalAlignment="Center" Opacity="0.8" />
       </StackPanel>
       <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource ChWarn}" TextWrapping="Wrap" />

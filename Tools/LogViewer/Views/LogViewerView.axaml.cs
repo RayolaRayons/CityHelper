@@ -27,17 +27,11 @@ public partial class LogViewerView : UserControl
                 _vm.ResultRequested -= OnResultRequested;
             _vm = DataContext as LogViewerViewModel;
             if (_vm != null)
-            {
                 _vm.ResultRequested += OnResultRequested;
-                _vm.Confirm = ConfirmAsync;
-            }
         };
     }
 
     private LogViewerViewModel? _vm;
-
-    private async Task<bool> ConfirmAsync(string message) =>
-        TopLevel.GetTopLevel(this) is Window owner && await new CityHelper.Views.ConfirmBox("Cleanup Logfile", message).ShowDialog<bool>(owner);
 
     /// <summary>Search: select the result's line and bring it into view.</summary>
     private void OnResultRequested(LogLine line)

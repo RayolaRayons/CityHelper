@@ -15,7 +15,8 @@
                   ToolTip.Tip="Start a new schedule in the editor below" />
           <Button Content="Task Scheduler" Command="{Binding OpenTaskSchedulerCommand}" Padding="18,6"
                   ToolTip.Tip="Open the Windows Task Scheduler (the tasks are in the CityHelper folder)" />
-          <Button Content="Refresh" Command="{Binding RefreshCommand}" Padding="14,6" />
+          <Button Content="Refresh" Command="{Binding RefreshCommand}" Padding="14,6"
+                  ToolTip.Tip="Read the schedules from the Windows Task Scheduler again (F5)" />
         </StackPanel>
         <TextBlock Text="{Binding HeaderText}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
         <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource ChWarn}" TextWrapping="Wrap" />
@@ -73,7 +74,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <CheckBox Content="/force" IsChecked="{Binding Force}"
-                      ToolTip.Tip="Clean up logs without the safety check for large removals. Merge logs follows the merge type set under Options > Log Manager." />
+                      ToolTip.Tip="Clean up logs without the safety check for large removals. Merge logs follows the merge type set under Options > Logs." />
           </StackPanel>
         </Grid>
 

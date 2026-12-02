@@ -244,7 +244,7 @@ public sealed partial class CommandLookupViewModel : ViewModelBase, IStatusSourc
         OnPropertyChanged(nameof(StatusBarText));
     }
 
-    /// <summary>Reads the caches again (after Options > System > Reparse).</summary>
+    /// <summary>Reads the caches again (after Options > Update).</summary>
     [RelayCommand]
     public void Refresh()
     {

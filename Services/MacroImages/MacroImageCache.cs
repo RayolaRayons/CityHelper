@@ -37,7 +37,7 @@ public static class MacroImageCache
 
     /// <summary>
     /// A copy of the list and its pictures is built into the program. If there is no cache yet, it is unpacked into
-    /// Cache\MacroImages, so the lookup works at once and nothing has to be downloaded (Sync still updates it).
+    /// Cache\MacroImages, so the lookup works at once and nothing has to be downloaded (Update still refreshes it).
     /// Returns true if it unpacked something. A cache that exists is never touched.
     /// </summary>
     public static bool SeedIfMissing()
@@ -108,6 +108,27 @@ public static class MacroImageCache
         var temp = DatabasePath + ".tmp";
         System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(database, Json));
         System.IO.File.Move(temp, DatabasePath, overwrite: true);
+    }
+
+    /// <summary>The list built into the program (read from its zip, without unpacking the pictures), or null if there is none.</summary>
+    public static MacroImageDatabase? LoadBuiltIn()
+    {
+        try
+        {
+            using var stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(BuiltInResource);
+            if (stream is null)
+                return null;
+            using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
+            var entry = zip.Entries.FirstOrDefault(e => e.Name.Equals("macroimages.json", StringComparison.OrdinalIgnoreCase));
+            if (entry is null)
+                return null;
+            using var reader = entry.Open();
+            return JsonSerializer.Deserialize<MacroImageDatabase>(reader, Json);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>"3,278 images, updated 2026-11-20 17:45", or a note that nothing is cached yet.</summary>

@@ -9,7 +9,7 @@
     <StackPanel Orientation="Horizontal" Spacing="10">
       <TextBlock Text="Merge type:" VerticalAlignment="Center" />
       <ComboBox MinWidth="140" ItemsSource="{Binding MergeModes}" SelectedItem="{Binding SelectedMergeMode}"
-                ToolTip.Tip="Which merge button Log Manager shows. No merge: only Merge (the checked files into one). Weekly / Monthly: also Merge Weekly / Merge Monthly, which combines the daily logs into one file per week / month. /MergeLog follows this setting too." />
+                ToolTip.Tip="Which merge button Log Manager shows. No merge: only Merge (the selected files into one). Weekly / Monthly: also Merge Weekly / Merge Monthly, which combines the daily logs into one file per week / month. /MergeLog follows this setting too." />
     </StackPanel>
     <TextBlock Text="Merge always combines the files you check into one. Weekly or Monthly adds a Merge Weekly / Merge Monthly button for the daily logs, and sets what /MergeLog does."
                Opacity="0.65" FontSize="11" TextWrapping="Wrap" />
@@ -36,7 +36,7 @@
     </Grid>
 
     <TextBlock Text="Items to include" FontWeight="SemiBold" Margin="0,6,0,0" />
-    <TextBlock Text="Cleanup Logfile removes entries from the channels that are unchecked."
+    <TextBlock Text="Clean Up Logs removes entries from the channels that are unchecked."
                Opacity="0.65" FontSize="11" TextWrapping="Wrap" />
     <ItemsControl ItemsSource="{Binding Channels}">
       <ItemsControl.ItemTemplate>

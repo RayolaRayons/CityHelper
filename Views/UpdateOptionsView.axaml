@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CityHelper.ViewModels"
+             x:Class="CityHelper.Views.UpdateOptionsView"
+             x:DataType="vm:UpdateOptionsViewModel">
+
+  <StackPanel Spacing="8">
+    <TextBlock Text="The lists CityHelper keeps in its cache. Built in is the copy that ships with the program; Downloaded is the copy you have updated to since, and Last updated is when. The button with the circular arrows updates a list now; hover it for what it does. Progress shows in the status bar."
+               Opacity="0.65" FontSize="11" TextWrapping="Wrap" />
+
+    <Border BorderBrush="{DynamicResource ChBorder}" BorderThickness="1" Padding="8" HorizontalAlignment="Left">
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="160,90,100,150,48">
+          <TextBlock Text="Type" FontWeight="SemiBold" Opacity="0.8" />
+          <TextBlock Grid.Column="1" Text="Built in" FontWeight="SemiBold" Opacity="0.8" HorizontalAlignment="Right" Margin="0,0,12,0" />
+          <TextBlock Grid.Column="2" Text="Downloaded" FontWeight="SemiBold" Opacity="0.8" HorizontalAlignment="Right" Margin="0,0,12,0" />
+          <TextBlock Grid.Column="3" Text="Last updated" FontWeight="SemiBold" Opacity="0.8" />
+        </Grid>
+        <Border Height="1" Background="{DynamicResource ChBorder}" />
+
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:UpdateRowViewModel">
+              <Grid ColumnDefinitions="160,90,100,150,48" Margin="0,3">
+                <TextBlock Text="{Binding Type}" VerticalAlignment="Center" ToolTip.Tip="{Binding Description}" />
+                <TextBlock Grid.Column="1" Text="{Binding BuiltInText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                <TextBlock Grid.Column="2" Text="{Binding DownloadedText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                <TextBlock Grid.Column="3" Text="{Binding DateText}" VerticalAlignment="Center" Opacity="0.85" />
+                <Button Grid.Column="4" Click="OnSync" IsEnabled="{Binding CanSync}" Padding="8,4" HorizontalAlignment="Center"
+                        ToolTip.Tip="{Binding ButtonTip}">
+                  <!-- the circular arrows glyph -->
+                  <PathIcon Width="16" Height="16"
+                            Data="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
+                </Button>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

@@ -35,7 +35,7 @@
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10">
       <TextBlock Text="Server:" VerticalAlignment="Center" />
       <ComboBox MinWidth="240" ItemsSource="{Binding Servers}" SelectedItem="{Binding SelectedServer}" />
-      <Button Content="Reload" Command="{Binding ReloadCommand}"
+      <Button Content="Reload from disk" Command="{Binding ReloadCommand}"
                 ToolTip.Tip="Discard unsaved changes and read the file again" />
       <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.7" />
     </StackPanel>

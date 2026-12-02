@@ -29,7 +29,7 @@ public static class CommandLine
 
 Commands, run in the order given:
   /ConfigSync     Config Sync's copy process: newer side of each item is copied across, logs are merged
-  /MergeLog       Merge logs: the daily logs into weekly or monthly logs, per Options > Log Manager (Merge type;
+  /MergeLog       Merge logs: the daily logs into weekly or monthly logs, per Options > Logs (Merge type;
                   with System channel fix set to At merge, the files are fixed first)
   /FixChannels    Insert channels: add [Combat] [System] [Reward] [Auction] to lines that have none
   /FixSystem      Fix system channels: a timestamp used as a channel, e.g. [05:53], becomes [System]
@@ -243,7 +243,7 @@ in the settings folder. Exit code: 0 done, 1 a problem was reported, 2 bad comma
 
         if (type == MergeType.Selected)
         {
-            output.Line("The merge type is \"No merge\" (Options > Log Manager), so nothing was merged. Use /type:weekly or /type:monthly, or choose one in the options.");
+            output.Line("The merge type is \"No merge\" (Options > Logs), so nothing was merged. Use /type:weekly or /type:monthly, or choose one in the options.");
             return 0;
         }
 
@@ -316,7 +316,7 @@ in the settings folder. Exit code: 0 done, 1 a problem was reported, 2 bad comma
             // The window asks before a big removal; here there is nobody to ask, so such a file is left alone unless /force
             if (!force && removed > Math.Min(total * 0.2, 5000))
             {
-                sum.Messages.Add($"{Path.GetFileName(file)}: skipped, cleanup would remove {removed:N0} of {total:N0} lines (use /force, or clean it up in the Log Viewer)");
+                sum.Messages.Add($"{Path.GetFileName(file)}: skipped, cleanup would remove {removed:N0} of {total:N0} lines (use /force, or clean it up in the Log Manager)");
                 continue;
             }
             var one = LogOperations.Cleanup(Path.GetDirectoryName(file)!, new[] { file }, settings.IncludedChannels,
@@ -333,12 +333,12 @@ in the settings folder. Exit code: 0 done, 1 a problem was reported, 2 bad comma
     {
         var inst = state.SelectedInstallation!;
         var account = state.SelectedAccount!;
-        var settings = BackupSettings.Load(state);
+        var settings = BackupSettings.Load();
         var names = state.Installations.Select(i => i.Name).ToList();
         var sync = ConfigSyncSettings.Load(names, state.Installations.FirstOrDefault(i => i.IsDefault)?.Name);
         var env = sync.Find(inst.Name)?.GameEnvironment ?? SyncItems.DefaultGameEnvironment;
 
-        var result = BackupService.Create(inst.Path, inst.Name, account.Name, env, settings.Items, settings.EffectiveLocation(state),
+        var result = BackupService.Create(inst.Path, inst.Name, account.Name, env, sync.Effective(inst.Name).BackupItems, settings.EffectiveLocation(state),
                                           null, System.Threading.CancellationToken.None);
         if (result.Problem != null)
         {

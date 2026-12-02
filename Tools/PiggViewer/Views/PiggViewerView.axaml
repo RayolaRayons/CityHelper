@@ -56,8 +56,8 @@
             <KeyBinding Gesture="Shift+Enter" Command="{Binding PreviousResultCommand}" />
           </TextBox.KeyBindings>
         </TextBox>
-        <Button Classes="mini" Content="◀" Command="{Binding PreviousResultCommand}" ToolTip.Tip="Previous match (Shift+Enter)" />
-        <Button Classes="mini" Content="▶" Command="{Binding NextResultCommand}" ToolTip.Tip="Next match (Enter)" />
+        <Button Classes="mini" Command="{Binding PreviousResultCommand}" ToolTip.Tip="Previous match (Shift+Enter)"><PathIcon Width="12" Height="12" Data="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" /></Button>
+        <Button Classes="mini" Command="{Binding NextResultCommand}" ToolTip.Tip="Next match (Enter)"><PathIcon Width="12" Height="12" Data="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" /></Button>
       </StackPanel>
     </StackPanel>
 

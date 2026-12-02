@@ -58,7 +58,7 @@
         <TextBox Width="300" Text="{Binding Filter}" PlaceholderText="global name, character or notes"
                  ToolTip.Tip="Shows players whose global name, any of their characters, or their notes contain this text" />
         <Button Content="Add Player" Command="{Binding AddRowCommand}" />
-        <Button Content="Reload" Command="{Binding ReloadCommand}"
+        <Button Content="Reload from disk" Command="{Binding ReloadCommand}"
                 ToolTip.Tip="Discard unsaved changes and read the file again" />
         <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.7" TextTrimming="CharacterEllipsis" />
       </StackPanel>
@@ -88,8 +88,8 @@
             </StackPanel>
             <TextBox Grid.Column="2" Classes="cell" Text="{Binding Characters}" />
             <TextBox Grid.Column="3" Classes="cell" Text="{Binding Notes}" />
-            <Button Grid.Column="4" Content="✕" Command="{Binding RemoveCommand}" VerticalAlignment="Top"
-                    HorizontalContentAlignment="Center" ToolTip.Tip="Remove this player" />
+            <Button Grid.Column="4" Command="{Binding RemoveCommand}" VerticalAlignment="Top"
+                    HorizontalContentAlignment="Center" ToolTip.Tip="Remove this player"><PathIcon Width="12" Height="12" Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></Button>
           </Grid>
         </DataTemplate>
       </ListBox.ItemTemplate>

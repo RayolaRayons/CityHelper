@@ -111,7 +111,7 @@ public sealed partial class LogViewerViewModel : ViewModelBase, IStatusSource
     [ObservableProperty] private bool _showChannels = true;
     [ObservableProperty] private bool _showCharacters = true;
 
-    /// <summary>Marks in red the lines Log Manager's Cleanup Logfile would remove (its channel options decide).</summary>
+    /// <summary>Marks in red the lines Log Manager's Clean Up Logs would remove (its channel options decide).</summary>
     [ObservableProperty] private bool _showCleanup;
 
     public const string ModeHighlight = "Highlight";
@@ -392,102 +392,6 @@ public sealed partial class LogViewerViewModel : ViewModelBase, IStatusSource
     [RelayCommand] private void UncheckAllChannels() => SetAll(ChannelItems, false);
     [RelayCommand] private void CheckAllCharacters() => SetAll(CharacterItems, true);
     [RelayCommand] private void UncheckAllCharacters() => SetAll(CharacterItems, false);
-
-    /// <summary>Rewrites "[05:53]"-style channels in the displayed log as "[System]" (needs the Log Manager option).</summary>
-    [RelayCommand]
-    private async Task FixSystemAsync()
-    {
-        var file = SelectedFile;
-        if (file is null)
-        {
-            StatusText = "Pick a log file first.";
-            return;
-        }
-        var settings = LogManagerSettings.Load();
-
-        await RunOnFileAsync(file, "Fixing...",
-            (dir, path) => LogOperations.FixTimestampedSystemMessages(dir, path, settings.KeepCopies, settings.CopiesFolder));
-    }
-
-    /// <summary>Adds [Combat] / [System] to the displayed log's lines that have no channel but are known messages.</summary>
-    [RelayCommand]
-    private async Task InsertChannelsAsync()
-    {
-        if (SelectedFile is not { } file)
-        {
-            StatusText = "Pick a log file first.";
-            return;
-        }
-        var settings = LogManagerSettings.Load();
-        await RunOnFileAsync(file, "Adding channels...",
-            (dir, path) => LogOperations.InsertChannels(dir, path, settings.KeepCopies, settings.CopiesFolder));
-    }
-
-    /// <summary>Removes the entries of the channels left unchecked in Options > Log Manager from the displayed log.</summary>
-    [RelayCommand]
-    private async Task CleanupLogfileAsync()
-    {
-        if (SelectedFile is not { } file)
-        {
-            StatusText = "Pick a log file first.";
-            return;
-        }
-        var settings = LogManagerSettings.Load();
-
-        // Safety: removing a lot of a log needs a confirmation (more than 20% of its lines or 5000 lines, whichever is fewer)
-        StatusText = "Checking...";
-        (int Removed, int Total) preview;
-        try
-        {
-            preview = await Task.Run(() => LogOperations.PreviewCleanup(file.Path, settings.IncludedChannels));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            StatusText = "Could not read the file: " + ex.Message;
-            return;
-        }
-        if (preview.Removed == 0)
-        {
-            UpdateStatus();
-            StatusText = $"{file.Name}: nothing to remove   |   " + StatusText;
-            return;
-        }
-
-        double limit = Math.Min(preview.Total * 0.2, 5000);
-        if (preview.Removed > limit)
-        {
-            double percent = preview.Total == 0 ? 0 : 100.0 * preview.Removed / preview.Total;
-            var message = $"Cleanup would remove {preview.Removed:N0} of {preview.Total:N0} lines ({percent:0}%) from {file.Name}.\n\n"
-                        + (settings.KeepCopies ? "A copy is kept first.\n\n" : "No copy is kept (see Options > Log Manager).\n\n")
-                        + "Continue?";
-            if (Confirm is null || !await Confirm(message))
-            {
-                UpdateStatus();
-                StatusText = "Cleanup cancelled.   |   " + StatusText;
-                return;
-            }
-        }
-
-        await RunOnFileAsync(file, "Cleaning up...",
-            (dir, path) => LogOperations.Cleanup(dir, new[] { path }, settings.IncludedChannels, settings.KeepCopies,
-                                                  settings.CopiesFolder));
-    }
-
-    /// <summary>Asks the person to confirm (Yes / No); set by the view. Without it a confirmation counts as "No".</summary>
-    public Func<string, Task<bool>>? Confirm { get; set; }
-
-    /// <summary>Runs a rewrite of the displayed file off the UI thread, then shows the rewritten file and what was done.</summary>
-    private async Task RunOnFileAsync(LogFileItem file, string busyText, Func<string, string, LogOperationResult> operation)
-    {
-        var dir = Path.GetDirectoryName(file.Path)!;
-        StatusText = busyText;
-        var result = await Task.Run(() => operation(dir, file.Path));
-        await LoadFileAsync(file);                      // show the rewritten file
-        var parts = new List<string>(result.Messages);
-        if (result.Errors.Count > 0)
-            parts.Add("Errors: " + string.Join("; ", result.Errors));
-        StatusText = string.Join("   |   ", parts) + "   |   " + StatusText;
-    }
 
     /// <summary>
     /// Reads the folder and the open log file from disk again: the same file stays open, the channel and character

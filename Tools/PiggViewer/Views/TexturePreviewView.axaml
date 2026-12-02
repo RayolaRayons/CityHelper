@@ -17,7 +17,17 @@
   </UserControl.Resources>
 
   <DockPanel>
-    <TextBlock DockPanel.Dock="Top" Text="{Binding InfoText}" Opacity="0.75" Margin="8,4" />
+    <StackPanel DockPanel.Dock="Top" Margin="8,4" Spacing="2">
+      <TextBlock Text="{Binding InfoText}" Opacity="0.75" />
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding FullPathText}" Opacity="0.75" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                   ToolTip.Tip="{Binding FullPathText}" />
+        <Button Grid.Column="1" Content="Export with Path" Command="{Binding ExportWithPathCommand}" Padding="10,2" Margin="8,0,0,0"
+                ToolTip.Tip="Exports the texture files into the chosen folder, creating the sub folders of its path in the archive." />
+      </Grid>
+      <TextBlock Text="{Binding FlagsText}" IsVisible="{Binding HasFlags}" Opacity="0.75" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding NoteText}" IsVisible="{Binding HasNote}" Foreground="{DynamicResource ChWarn}" FontSize="11" TextWrapping="Wrap" />
+    </StackPanel>
     <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                   Background="{StaticResource Checker}">
       <Grid>
@@ -28,6 +38,7 @@
     <DockPanel.ContextMenu>
       <ContextMenu>
         <MenuItem Header="Export..." Command="{Binding ExportCommand}" />
+        <MenuItem Header="Export with Path..." Command="{Binding ExportWithPathCommand}" />
       </ContextMenu>
     </DockPanel.ContextMenu>
   </DockPanel>

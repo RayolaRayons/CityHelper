@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CityHelper.Tools.BadgeLookup.ViewModels"
+        x:Class="CityHelper.Views.BadgePickerWindow"
+        x:DataType="vm:BadgeLookupViewModel"
+        Title="Select Badge" Width="680" Height="720" MinWidth="460" MinHeight="360"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+
+  <DockPanel Margin="12">
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBox Text="{Binding Search}" Width="260" PlaceholderText="search name, internal name or description" />
+        <ComboBox Width="230" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" />
+        <TextBlock Text="{Binding CountText}" VerticalAlignment="Center" Opacity="0.7" />
+      </StackPanel>
+      <TextBlock Text="Add puts the badge's internal name into the Badge(s) field, after any already there." Opacity="0.65" FontSize="11" />
+    </StackPanel>
+
+    <Border BorderBrush="{DynamicResource ChBorder}" BorderThickness="1">
+      <ListBox ItemsSource="{Binding Badges}" SelectionMode="Single">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:BadgeRow">
+            <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+              <StackPanel>
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Opacity="0.7" FontSize="12" TextTrimming="CharacterEllipsis">
+                  <Run Text="{Binding InternalName}" /><Run Text="  ·  " /><Run Text="{Binding Category}" />
+                </TextBlock>
+              </StackPanel>
+              <Button Grid.Column="1" Content="Add" Click="OnAdd" VerticalAlignment="Center" Padding="14,3" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+  </DockPanel>
+</Window>

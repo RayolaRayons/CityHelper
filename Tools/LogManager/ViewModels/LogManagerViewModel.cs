@@ -13,16 +13,45 @@ namespace CityHelper.Tools.LogManager.ViewModels;
 
 public sealed partial class LogFileViewModel : ObservableObject
 {
-    public LogFileViewModel(FileInfo file)
+    public LogFileViewModel(FileInfo file, LogScanEntry? scan = null)
     {
         Path = file.FullName;
         Name = file.Name;
+        SizeBytes = file.Length;
+        Modified = file.LastWriteTime;
         SizeText = FormatSize(file.Length);
         ModifiedText = file.LastWriteTime.ToString("yyyy-MM-dd HH:mm");
         Date = LogOperations.DateOf(file.FullName);
         IsDaily = LogOperations.IsDailyLog(file.Name);
         IsMerged = LogOperations.IsMergedLog(file.Name);
         IsInUse = LogOperations.IsOpenElsewhere(file.FullName);
+        File = file;
+        ShowScan(scan);
+    }
+
+    public FileInfo File { get; }
+
+    /// <summary>Lines Cleanup, Insert Channels and Fix System would change, from the last scan (empty if not scanned).</summary>
+    [ObservableProperty] private string _cleanupText = "";
+    [ObservableProperty] private string _insertText = "";
+    [ObservableProperty] private string _fixText = "";
+
+    /// <summary>The same counts as numbers (null if not scanned), for sorting.</summary>
+    public int? CleanupCount { get; private set; }
+    public int? InsertCount { get; private set; }
+    public int? FixCount { get; private set; }
+
+    public long SizeBytes { get; }
+    public DateTime Modified { get; }
+
+    public void ShowScan(LogScanEntry? scan)
+    {
+        CleanupCount = scan?.Cleanup;
+        InsertCount = scan?.Insert;
+        FixCount = scan?.Fix;
+        CleanupText = scan is null ? "" : scan.Cleanup.ToString("N0");
+        InsertText = scan is null ? "" : scan.Insert.ToString("N0");
+        FixText = scan is null ? "" : scan.Fix.ToString("N0");
     }
 
     public string Path { get; }
@@ -59,7 +88,7 @@ public sealed partial class LogFileViewModel : ObservableObject
         bytes >= 1 << 10 ? $"{bytes / (double)(1 << 10):0.#} KB" : $"{bytes} B";
 }
 
-/// <summary>Lists the selected account's log files and merges / trims the checked ones.</summary>
+/// <summary>Lists the selected account's log files and merges / trims the selected ones.</summary>
 public sealed partial class LogManagerViewModel : ViewModelBase
 {
     private readonly AppState _state;
@@ -79,16 +108,117 @@ public sealed partial class LogManagerViewModel : ViewModelBase
 
     public ObservableCollection<LogFileViewModel> Files { get; } = new();
 
-    /// <summary>"Merge Weekly" / "Merge Monthly" for the merge type chosen in Options; the button is hidden for "No merge".</summary>
-    [ObservableProperty] private string _periodMergeText = "";
-    [ObservableProperty] private bool _hasPeriodMerge;
+    /// <summary>
+    /// The period merge button: "Merge Weekly" / "Merge Monthly" for the merge type chosen in Options. It is always shown;
+    /// with "No merge" it is disabled and its tooltip says what to set.
+    /// </summary>
+    [ObservableProperty] private string _periodMergeText = "Merge Weekly / Monthly";
+    [ObservableProperty] private string _periodMergeTip = "";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(MergePeriodCommand))]
+    private bool _hasMergeScope;
 
     /// <summary>Reads the merge type from the options again (at start, and after the options were saved).</summary>
     public void RefreshOptions()
     {
         var type = LogManagerSettings.Load().MergeType;
-        HasPeriodMerge = type != MergeType.Selected;
-        PeriodMergeText = type switch { MergeType.Weekly => "Merge Weekly", MergeType.Monthly => "Merge Monthly", _ => "" };
+        HasMergeScope = type != MergeType.Selected;
+        PeriodMergeText = type switch { MergeType.Weekly => "Merge Weekly", MergeType.Monthly => "Merge Monthly", _ => "Merge Weekly / Monthly" };
+        PeriodMergeTip = HasMergeScope
+            ? "Combines the selected daily logs (or all the daily logs if none are selected) into one file per week or month, as chosen under Options > Logs (Merge type). Logs open in the game are skipped."
+            : "Choose Weekly or Monthly as the Merge type under Options > Logs to use this button. It then combines the selected daily logs into one file per week or month.";
+    }
+
+    /// <summary>"Scan All" when no file is checked, otherwise "Scan Selected (n)".</summary>
+    [ObservableProperty] private string _scanText = "Scan All";
+
+    /// <summary>
+    /// The header checkbox: checked when every file that can be selected is, empty when none is, and mixed in between.
+    /// Setting it checks or unchecks them all (a click on the mixed state checks all).
+    /// </summary>
+    public bool? AllChecked
+    {
+        get => _allChecked;
+        set
+        {
+            if (value == false && _allChecked == null)
+                value = true;
+            _updatingAll = true;
+            foreach (var f in Files.Where(f => !f.IsInUse))
+                f.IsChecked = value == true;
+            _updatingAll = false;
+            UpdateScanText();
+            OnPropertyChanged();
+        }
+    }
+
+    private bool? _allChecked = false;
+    private bool _updatingAll;
+
+    /// <summary>Follows the checkboxes: the Scan button's label and the header checkbox.</summary>
+    private void UpdateScanText()
+    {
+        int n = Files.Count(f => f.IsChecked);
+        ScanText = n == 0 ? "Scan All" : $"Scan Selected ({n})";
+
+        var selectable = Files.Where(f => !f.IsInUse).ToList();
+        bool? all = !selectable.Any(f => f.IsChecked) ? false : selectable.All(f => f.IsChecked) ? true : null;
+        if (all != _allChecked)
+        {
+            _allChecked = all;
+            OnPropertyChanged(nameof(AllChecked));
+        }
+    }
+
+    // --- Sorting: click a column heading to sort by it, again to reverse ---
+
+    private string _sortColumn = "File";
+    private bool _sortDescending = true;       // newest first, as the list always was
+
+    public string FileHeader => Header("File");
+    public string SizeHeader => Header("Size");
+    public string ModifiedHeader => Header("Modified");
+    public string CleanupHeader => Header("Cleanup");
+    public string InsertHeader => Header("Insert");
+    public string FixHeader => Header("Fix");
+
+    private string Header(string column) => _sortColumn != column ? column : column + (_sortDescending ? " ▼" : " ▲");
+
+    [RelayCommand]
+    private void SortBy(string column)
+    {
+        _sortDescending = _sortColumn == column && !_sortDescending;
+        _sortColumn = column;
+        foreach (var name in new[] { nameof(FileHeader), nameof(SizeHeader), nameof(ModifiedHeader), nameof(CleanupHeader), nameof(InsertHeader), nameof(FixHeader) })
+            OnPropertyChanged(name);
+        ApplySort();
+    }
+
+    /// <summary>Puts the list in the chosen order (the file name breaks ties). Checks stay as they are.</summary>
+    private void ApplySort()
+    {
+        IOrderedEnumerable<LogFileViewModel> By<T>(Func<LogFileViewModel, T> key) =>
+            _sortDescending ? Files.OrderByDescending(key) : Files.OrderBy(key);
+
+        var ordered = (_sortColumn switch
+        {
+            "Size" => By(f => f.SizeBytes),
+            "Modified" => By(f => f.Modified),
+            "Cleanup" => By(f => f.CleanupCount ?? -1),
+            "Insert" => By(f => f.InsertCount ?? -1),
+            "Fix" => By(f => f.FixCount ?? -1),
+            _ => By(f => f.Date),
+        }).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+        if (ordered.SequenceEqual(Files))
+            return;
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            int from = Files.IndexOf(ordered[i]);
+            if (from != i)
+                Files.Move(from, i);
+        }
     }
 
     [ObservableProperty]
@@ -98,7 +228,7 @@ public sealed partial class LogManagerViewModel : ViewModelBase
     private string _statusText = "";
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(MergeCommand), nameof(MergePeriodCommand), nameof(InsertChannelsCommand), nameof(FixSystemCommand), nameof(CleanupLogfileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(MergeCommand), nameof(MergePeriodCommand), nameof(InsertChannelsCommand), nameof(FixSystemCommand), nameof(CleanupCommand), nameof(ScanFilesCommand))]
     private bool _isBusy;
 
     private string? LogDirectory =>
@@ -142,6 +272,8 @@ public sealed partial class LogManagerViewModel : ViewModelBase
             ? Files.Where(f => f.IsChecked).Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase)
             : new HashSet<string>();
         Files.Clear();
+        UpdateScanText();
+        var channelKey = LogScanCache.ChannelKey(LogManagerSettings.Load().IncludedChannels);
 
         var dir = LogDirectory;
         if (dir is null)
@@ -164,14 +296,23 @@ public sealed partial class LogManagerViewModel : ViewModelBase
             // In sequence by the date in the file name, newest at the top, so merged files sit among the days they cover
             var infos = new DirectoryInfo(dir).EnumerateFiles("*.txt", SearchOption.TopDirectoryOnly)
                 .Where(f => f.Extension.Equals(".txt", StringComparison.OrdinalIgnoreCase))
-                .Select(f => new LogFileViewModel(f) { IsChecked = previouslyChecked.Contains(f.Name) })
+                .Select(f => new LogFileViewModel(f, LogScanCache.Get(f, channelKey)) { IsChecked = previouslyChecked.Contains(f.Name) })
                 .OrderByDescending(f => f.Date).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase);
             foreach (var file in infos)
+            {
+                file.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(LogFileViewModel.IsChecked) && !_updatingAll) UpdateScanText();
+                };
                 Files.Add(file);
+            }
+            ApplySort();
+            UpdateScanText();
             StatusText = Files.Count == 0 ? "No log files found." : $"{Files.Count} log file(s).";
             var settings = LogManagerSettings.Load();
             if (validate && settings.ValidateOrphanedDailies)
                 _ = MaintainAsync(dir, settings);
+            _ = ScanAsync(Files.Where(f => f.IsDaily && f.CleanupText.Length == 0).ToList());
 
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -199,21 +340,23 @@ public sealed partial class LogManagerViewModel : ViewModelBase
 
     private bool CanRun => !IsBusy;
 
-    /// <summary>Merge: the checked files are combined into one file.</summary>
+    private bool CanMergePeriod => !IsBusy && HasMergeScope;
+
+    /// <summary>Merge: the selected files are combined into one file.</summary>
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task MergeAsync() => RunMergeAsync(MergeType.Selected);
 
     /// <summary>
-    /// Merge Weekly / Merge Monthly (the merge type in Options): the checked logs, or all the daily logs if none are
-    /// checked, are combined into one file per week / month.
+    /// Merge Weekly / Merge Monthly (the merge type in Options): the selected logs, or all the daily logs if none are
+    /// selected, are combined into one file per week / month.
     /// </summary>
-    [RelayCommand(CanExecute = nameof(CanRun))]
+    [RelayCommand(CanExecute = nameof(CanMergePeriod))]
     private Task MergePeriodAsync()
     {
         var type = LogManagerSettings.Load().MergeType;
         if (type == MergeType.Selected)
         {
-            StatusText = "Choose Weekly or Monthly as the merge type under Options > Logs > Log Manager first.";
+            StatusText = "Choose Weekly or Monthly as the merge type under Options > Logs first.";
             return Task.CompletedTask;
         }
         if (!Files.Any(f => f.IsChecked))
@@ -229,12 +372,12 @@ public sealed partial class LogManagerViewModel : ViewModelBase
         var checkedFiles = Files.Where(f => f.IsChecked).Select(f => f.Path).ToList();
         if (dir is null || checkedFiles.Count == 0)
         {
-            StatusText = type == MergeType.Selected ? "Check the log files to merge first." : "There are no daily logs to merge.";
+            StatusText = type == MergeType.Selected ? "Select the log files to merge first." : "There are no daily logs to merge.";
             return;
         }
         if (type == MergeType.Selected && checkedFiles.Count < 2)
         {
-            StatusText = "Check at least two files to merge.";
+            StatusText = "Select at least two files to merge.";
             return;
         }
 
@@ -290,49 +433,50 @@ public sealed partial class LogManagerViewModel : ViewModelBase
         IsBusy = false;
 
         Refresh(keepChecks: true, validate: false);
+        var rescan = Files.Where(f => f.IsChecked && f.CleanupText.Length == 0).ToList();
         StatusText = Summarize(result);
+        await ScanAsync(rescan, keepStatus: true);
     }
 
-    /// <summary>Adds [Combat] / [System] / [Reward] / [Auction] to the lines of the checked files that have no channel but are known messages.</summary>
+    /// <summary>Adds [Combat] / [System] / [Reward] / [Auction] to the lines of the selected files that have no channel but are known messages.</summary>
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task InsertChannelsAsync() =>
-        RunOnCheckedAsync("Check the log files to add channels to first.", "Adding channels...",
+        RunOnCheckedAsync("Select the log files to add channels to first.", "Adding channels...",
             (dir, file, s) => LogOperations.InsertChannels(dir, file, s.KeepCopies, s.CopiesFolder));
 
-    /// <summary>A timestamp used as a channel, e.g. [05:53], becomes [System] in the checked files.</summary>
+    /// <summary>A timestamp used as a channel, e.g. [05:53], becomes [System] in the selected files.</summary>
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task FixSystemAsync() =>
-        RunOnCheckedAsync("Check the log files to fix first.", "Fixing...",
+        RunOnCheckedAsync("Select the log files to fix first.", "Fixing...",
             (dir, file, s) => LogOperations.FixTimestampedSystemMessages(dir, file, s.KeepCopies, s.CopiesFolder));
 
     /// <summary>Asks the person to confirm (Yes / No); set by the view. Without it a confirmation counts as "No".</summary>
     public Func<string, Task<bool>>? Confirm { get; set; }
 
     /// <summary>
-    /// Removes the channels left unchecked in Options from the checked files. A file that would lose more than 20% of its
-    /// lines, or more than 5000, (whichever is fewer) needs a confirmation, as in the Log Viewer.
+    /// Clean Up Logs: removes the entries of the channels left unchecked in Options > Logs from the selected files.
+    /// Removing a lot of a log (more than 20% of its lines or 5000 lines, whichever is fewer) needs a confirmation first.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanRun))]
-    private async Task CleanupLogfileAsync()
+    private async Task CleanupAsync()
     {
-        var dir = LogDirectory;
-        var checkedFiles = Files.Where(f => f.IsChecked).Select(f => f.Path).ToList();
-        if (dir is null || checkedFiles.Count == 0)
+        var checkedFiles = Files.Where(f => f.IsChecked).ToList();
+        if (checkedFiles.Count == 0)
         {
-            StatusText = "Check the log files to clean up first.";
+            StatusText = "Select the log files to clean up first.";
             return;
         }
 
         var settings = LogManagerSettings.Load();
         IsBusy = true;
         StatusText = "Checking...";
-        List<(string Path, int Removed, int Total)> previews;
+        List<(string Name, int Removed, int Total)> previews;
         try
         {
             previews = await Task.Run(() => checkedFiles.Select(f =>
             {
-                var (removed, total) = LogOperations.PreviewCleanup(f, settings.IncludedChannels);
-                return (f, removed, total);
+                var p = LogOperations.PreviewCleanup(f.Path, settings.IncludedChannels);
+                return (f.Name, p.Removed, p.Total);
             }).ToList());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -341,37 +485,92 @@ public sealed partial class LogManagerViewModel : ViewModelBase
             StatusText = "Could not read a file: " + ex.Message;
             return;
         }
+        IsBusy = false;
 
-        var changing = previews.Where(p => p.Removed > 0).ToList();
-        if (changing.Count == 0)
+        if (previews.Sum(p => p.Removed) == 0)
         {
-            IsBusy = false;
-            StatusText = "Nothing to remove from the checked files.";
+            StatusText = checkedFiles.Count == 1 ? $"{checkedFiles[0].Name}: nothing to remove." : "Nothing to remove from the selected files.";
             return;
         }
 
-        var large = changing.Where(p => p.Removed > Math.Min(p.Total * 0.2, 5000)).ToList();
-        if (large.Count > 0)
+        var big = previews.Where(p => p.Removed > Math.Min(p.Total * 0.2, 5000)).ToList();
+        if (big.Count > 0)
         {
-            var list = string.Join("\n", large.Take(8).Select(p =>
-                $"{Path.GetFileName(p.Path)}: {p.Removed:N0} of {p.Total:N0} lines ({100.0 * p.Removed / Math.Max(1, p.Total):0}%)"));
-            var message = $"Cleanup would remove a large part of {large.Count} file(s):\n\n{list}" + (large.Count > 8 ? "\n..." : "")
-                        + "\n\n" + (settings.KeepCopies ? "A copy is kept first." : "No copy is kept (see Options > Log Manager).")
-                        + "\n\nContinue with the cleanup?";
+            var lines = big.Take(8).Select(p => $"  {p.Name}: {p.Removed:N0} of {p.Total:N0} lines ({(p.Total == 0 ? 0 : 100.0 * p.Removed / p.Total):0}%)");
+            var message = "Cleanup would remove a lot from:\n\n" + string.Join("\n", lines)
+                        + (big.Count > 8 ? $"\n  ... and {big.Count - 8:N0} more" : "") + "\n\n"
+                        + (settings.KeepCopies ? "A copy is kept first.\n\n" : "No copy is kept (see Options > Logs).\n\n")
+                        + "Continue?";
             if (Confirm is null || !await Confirm(message))
             {
-                IsBusy = false;
                 StatusText = "Cleanup cancelled.";
                 return;
             }
         }
 
-        StatusText = "Cleaning up...";
-        var result = await Task.Run(() => LogOperations.Cleanup(dir, changing.Select(p => p.Path).ToList(), settings.IncludedChannels,
-                                                                settings.KeepCopies, settings.CopiesFolder));
-        IsBusy = false;
-        Refresh(keepChecks: true, validate: false);
-        StatusText = Summarize(result);
+        await RunOnCheckedAsync("Select the log files to clean up first.", "Cleaning up...",
+            (dir, file, s) => LogOperations.Cleanup(dir, new[] { file }, s.IncludedChannels, s.KeepCopies, s.CopiesFolder));
+    }
+
+    private readonly System.Threading.SemaphoreSlim _scanGate = new(1, 1);
+
+    /// <summary>Scan All / Scan Selected: reads every log, or only the checked ones (not those open in the game) and updates the counts, which are saved in the cache.</summary>
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task ScanFilesAsync()
+    {
+        var files = Files.Where(f => f.IsChecked).ToList();
+        if (files.Count == 0)
+            files = Files.ToList();
+        StatusText = "Scanning...";
+        int done = await ScanAsync(files, keepStatus: true);
+        StatusText = $"Scanned {done} log file(s).";
+    }
+
+    /// <summary>Counts what each operation would change in the files and shows and saves the result. Returns how many were scanned.</summary>
+    private async Task<int> ScanAsync(IReadOnlyList<LogFileViewModel> files, bool keepStatus = false)
+    {
+        files = files.Where(f => !f.IsInUse).ToList();
+        if (files.Count == 0)
+            return 0;
+        var keep = LogManagerSettings.Load().IncludedChannels;
+        var key = LogScanCache.ChannelKey(keep);
+
+        await _scanGate.WaitAsync();
+        try
+        {
+            var results = await Task.Run(() =>
+            {
+                var list = new List<(LogFileViewModel Vm, FileInfo Info, LogScanEntry Entry)>();
+                foreach (var f in files)
+                {
+                    try
+                    {
+                        var info = new FileInfo(f.Path);
+                        var (cleanup, insert, fix) = LogOperations.Scan(f.Path, keep);
+                        list.Add((f, info, new LogScanEntry
+                        {
+                            Length = info.Length, ModifiedUtcTicks = info.LastWriteTimeUtc.Ticks, ChannelKey = key,
+                            Cleanup = cleanup, Insert = insert, Fix = fix, ScannedUtc = DateTime.UtcNow,
+                        }));
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        // skipped: the game may have just opened it
+                    }
+                }
+                LogScanCache.Set(list.Select(r => (r.Info, r.Entry)));
+                return list;
+            });
+            foreach (var r in results)
+                r.Vm.ShowScan(r.Entry);
+            if (_sortColumn is "Cleanup" or "Insert" or "Fix")
+                ApplySort();                       // the counts just changed
+            return results.Count;
+        }
+        finally
+        {
+            _scanGate.Release();
+        }
     }
 
     private static string Summarize(LogOperationResult r)

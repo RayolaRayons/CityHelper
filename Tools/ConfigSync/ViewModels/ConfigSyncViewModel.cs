@@ -129,8 +129,8 @@ public sealed partial class ConfigSyncViewModel : ViewModelBase
                     ValidateOrphans = settings.ValidateOrphanedLogs && item.Key == "logfiles" });
         }
 
-        StatusText = Rows.Count == 0 ? "No items are enabled for this environment (see Options)."
-                   : backup is null ? "No sync folder is set for this environment (see Options)."
+        StatusText = Rows.Count == 0 ? "No items are enabled for this environment (see Options > Config Sync & Backup)."
+                   : backup is null ? "No sync folder is set for this environment (see Options > Config Sync & Backup)."
                    : "";
 
         // File system scans can be slow (logs, mods), so keep them off the UI thread

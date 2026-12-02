@@ -31,4 +31,24 @@ public partial class ConfigSyncOptionsView : UserControl
         if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path)
             env.BackupFolder = path;
     }
+
+    private async void OnBrowseBackup(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ConfigSyncOptionsViewModel vm || TopLevel.GetTopLevel(this) is not { } top)
+            return;
+
+        var start = vm.BackupLocation;
+        if (string.IsNullOrWhiteSpace(start) || !System.IO.Directory.Exists(start))
+            start = vm.DefaultBackupLocation;
+        IStorageFolder? startFolder = System.IO.Directory.Exists(start) ? await top.StorageProvider.TryGetFolderFromPathAsync(start) : null;
+
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Select the backup folder",
+            AllowMultiple = false,
+            SuggestedStartLocation = startFolder,
+        });
+        if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path)
+            vm.BackupLocation = path;
+    }
 }

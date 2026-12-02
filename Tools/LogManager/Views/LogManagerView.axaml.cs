@@ -17,5 +17,5 @@ public partial class LogManagerView : UserControl
     }
 
     private async Task<bool> ConfirmAsync(string message) =>
-        TopLevel.GetTopLevel(this) is Window owner && await new CityHelper.Views.ConfirmBox("Cleanup Logfile", message).ShowDialog<bool>(owner);
+        TopLevel.GetTopLevel(this) is Window owner && await new CityHelper.Views.ConfirmBox("Clean Up Logs", message).ShowDialog<bool>(owner);
 }

@@ -561,7 +561,9 @@ public sealed partial class PiggViewerViewModel : ViewModelBase, IStatusSource
         if (extension == ".texture")
         {
             Preview = data.Texture is { } texture
-                ? new TexturePreviewViewModel(texture, () => ExportBytesAsync(node.Name, data.Blob, texture.Segments))
+                ? new TexturePreviewViewModel(texture, node.FullPath,
+                    () => ExportBytesAsync(node.Name, data.Blob, texture.Segments),
+                    () => ExportBytesAsync(node.Name, data.Blob, texture.Segments, node.FolderPath))
                 : new MessagePreviewViewModel($"This texture can't be shown: {data.Problem}", blobExport);
         }
         else if (extension is ".txt" or ".vp")
@@ -603,11 +605,13 @@ public sealed partial class PiggViewerViewModel : ViewModelBase, IStatusSource
 
     // ------------------------------------------------------------ export
 
-    private async Task ExportBytesAsync(string name, byte[] contents, IEnumerable<ExportSegment> segments)
+    private async Task ExportBytesAsync(string name, byte[] contents, IEnumerable<ExportSegment> segments, string subFolders = "")
     {
         var folder = await PickExportFolderAsync();
         if (folder is null)
             return;
+        if (subFolders.Length > 0)
+            folder = Path.Combine(folder, subFolders.Replace('/', Path.DirectorySeparatorChar));   // created by the export
         var list = segments.ToList();
         await RunExportAsync(() => PiggVfs.ExportSegments(contents, list, folder),
             list.Count == 1 ? $"Exported {list[0].Name}" : $"Exported {name} as {list.Count} files");
@@ -748,14 +752,15 @@ public sealed partial class PiggViewerViewModel : ViewModelBase, IStatusSource
 
         IsBusy = true;
         string? error = null;
+        byte[] headerBytes = Array.Empty<byte>();
         try
         {
             await Task.Run(() =>
             {
-                var header = File.ReadAllBytes(headerPath);
+                headerBytes = File.ReadAllBytes(headerPath);
                 var mip = File.Exists(mipPath) ? File.ReadAllBytes(mipPath) : null;
                 var image = File.ReadAllBytes(imagePath);
-                File.WriteAllBytes(target, TexturePacker.Pack(header, mip, image));
+                File.WriteAllBytes(target, TexturePacker.Pack(headerBytes, mip, image));
             });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -770,6 +775,7 @@ public sealed partial class PiggViewerViewModel : ViewModelBase, IStatusSource
             await PiggDialogs.ShowMessageAsync("Pack Texture", error);
             return;
         }
-        StatusText = $"Created {Path.GetFileName(target)}";
+        var warning = TexturePreviewViewModel.Notes(TextureHeaderFields.ReadFlags(headerBytes));
+        StatusText = $"Created {Path.GetFileName(target)}" + (warning.Length > 0 ? "  -  " + warning.Replace('\n', ' ') : "");
     }
 }

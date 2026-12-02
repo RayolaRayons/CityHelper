@@ -307,22 +307,28 @@
                       <ctl:HelpButton Grid.Column="3" Margin="4,0,0,0" ToolTip.Tip="Open icon reference"
                                       Url="https://homecoming.wiki/wiki/Macro_image_(Slash_Command)" />
                     </Grid>
-                    <Grid Classes="field" ColumnDefinitions="120,*,Auto">
+                    <Grid Classes="field" ColumnDefinitions="120,*,Auto,Auto">
                       <TextBlock Text="Badge(s):" />
                       <TextBox Grid.Column="1" Text="{Binding Badge}" PlaceholderText="Space-separated badge list" />
-                      <ctl:HelpButton Grid.Column="2" Margin="4,0,0,0" ToolTip.Tip="Open badge reference"
+                      <Button Grid.Column="2" Margin="4,0,0,0" Content="Lookup..." Click="OnLookupBadge"
+                              ToolTip.Tip="Pick a badge from the cached badge list and add its internal name" />
+                      <ctl:HelpButton Grid.Column="3" Margin="4,0,0,0" ToolTip.Tip="Open badge reference"
                                       Url="https://homecoming.wiki/wiki/Badges" />
                     </Grid>
-                    <Grid Classes="field" ColumnDefinitions="120,*,Auto">
+                    <Grid Classes="field" ColumnDefinitions="120,*,Auto,Auto">
                       <TextBlock Text="Power Ready:" />
                       <TextBox Grid.Column="1" Text="{Binding PowerReady}" PlaceholderText="Power name" />
-                      <ctl:HelpButton Grid.Column="2" Margin="4,0,0,0" ToolTip.Tip="Open power reference"
+                      <Button Grid.Column="2" Margin="4,0,0,0" Content="Lookup..." Click="OnLookupPowerReady"
+                              ToolTip.Tip="Search the cached player powers by archetype, power set and name" />
+                      <ctl:HelpButton Grid.Column="3" Margin="4,0,0,0" ToolTip.Tip="Open power reference"
                                       Url="https://cod.uberguy.net" />
                     </Grid>
-                    <Grid Classes="field" ColumnDefinitions="120,*,Auto">
+                    <Grid Classes="field" ColumnDefinitions="120,*,Auto,Auto">
                       <TextBlock Text="Power Owned:" />
                       <TextBox Grid.Column="1" Text="{Binding PowerOwned}" PlaceholderText="Power name" />
-                      <ctl:HelpButton Grid.Column="2" Margin="4,0,0,0" ToolTip.Tip="Open power reference"
+                      <Button Grid.Column="2" Margin="4,0,0,0" Content="Lookup..." Click="OnLookupPowerOwned"
+                              ToolTip.Tip="Search the cached player powers by archetype, power set and name" />
+                      <ctl:HelpButton Grid.Column="3" Margin="4,0,0,0" ToolTip.Tip="Open power reference"
                                       Url="https://cod.uberguy.net" />
                     </Grid>
                     <Expander Header="⚠  Undocumented features" IsExpanded="True" HorizontalAlignment="Stretch" Margin="0,8,0,0">

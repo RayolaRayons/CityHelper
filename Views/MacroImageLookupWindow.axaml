@@ -3,7 +3,7 @@
         xmlns:vm="using:CityHelper.ViewModels"
         x:Class="CityHelper.Views.MacroImageLookupWindow"
         x:DataType="vm:MacroImageLookupViewModel"
-        Title="Macro Images" Width="640" Height="720" MinWidth="460" MinHeight="360"
+        Title="Select Macro Image" Width="640" Height="720" MinWidth="460" MinHeight="360"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
 
   <DockPanel Margin="12">
@@ -13,7 +13,7 @@
         <ComboBox Width="190" ItemsSource="{Binding SectionNames}" SelectedItem="{Binding SelectedSection}" />
         <TextBlock Text="{Binding CountText}" VerticalAlignment="Center" Opacity="0.7" />
       </StackPanel>
-      <TextBlock Text="Insert puts the texture name into the Icon field." Opacity="0.65" FontSize="11" />
+      <TextBlock Text="Select puts the texture name into the Icon field." Opacity="0.65" FontSize="11" />
     </StackPanel>
 
     <!-- The list is virtualized: only the rows in view are created, so the thousands of images load as you scroll -->
@@ -27,7 +27,7 @@
               <Grid IsVisible="{Binding IsImage}" ColumnDefinitions="48,*,Auto" Height="40">
                 <Image Source="{Binding Image}" Width="32" Height="32" Stretch="Uniform" HorizontalAlignment="Center" />
                 <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" Margin="8,0" />
-                <Button Grid.Column="2" Content="Insert" Click="OnInsert" VerticalAlignment="Center" Padding="14,3" />
+                <Button Grid.Column="2" Content="Select" Click="OnInsert" VerticalAlignment="Center" Padding="14,3" />
               </Grid>
             </Panel>
           </DataTemplate>

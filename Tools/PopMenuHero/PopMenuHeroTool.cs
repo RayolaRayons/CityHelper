@@ -19,7 +19,7 @@ public sealed class PopMenuHeroTool : ITool
         _vm = new(() => new PopMenuHeroViewModel(new DialogService(), state));
     }
 
-    public string Name => "PopmenuHero";
+    public string Name => "PopMenu Hero";
 
     public ViewModelBase CreateViewModel(AppState state) => _vm.Value;
 

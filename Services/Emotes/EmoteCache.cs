@@ -15,7 +15,7 @@ public sealed record EmoteReparseResult(int Emotes, string? Error, bool Cancelle
 
 /// <summary>
 /// The emote list as JSON. A copy made from the wiki is built into the program (Assets\Emotes.json); reparsing the page
-/// (Options > System) saves a newer copy in Cache\Emotes beside the settings, which is used from then on.
+/// (Options > Update) saves a newer copy in Cache\Emotes beside the settings, which is used from then on.
 /// </summary>
 public static class EmoteCache
 {
@@ -53,7 +53,7 @@ public static class EmoteCache
     {
         var count = Load().Count;
         return File.Exists(FilePath)
-            ? $"{count:N0} emotes (reparsed from the wiki {File.GetLastWriteTime(FilePath):yyyy-MM-dd HH:mm})."
+            ? $"{count:N0} emotes (updated from the wiki {File.GetLastWriteTime(FilePath):yyyy-MM-dd HH:mm})."
             : $"{count:N0} emotes (the copy built into the program).";
     }
 
@@ -82,7 +82,7 @@ public static class EmoteCache
         }
     }
 
-    /// <summary>Reparse with a progress box and a message at the end.</summary>
+    /// <summary>Update with a progress box and a message at the end.</summary>
     public static async Task ReparseWithDialogsAsync(Window owner)
     {
         var result = await ProgressWindow.RunAsync(owner, "Emotes", (progress, cancel) =>
@@ -93,8 +93,8 @@ public static class EmoteCache
 
         string message =
             result.Cancelled ? "Stopped; the emote list was not changed."
-            : result.Error != null ? "The emotes could not be reparsed:\n" + result.Error
-            : $"Reparsed the wiki page: {result.Emotes:N0} emotes saved.";
+            : result.Error != null ? "The emotes could not be updated:\n" + result.Error
+            : $"Emotes updated: {result.Emotes:N0} emotes saved.";
         await new MessageBox("Emotes", message).ShowDialog(owner);
     }
 }

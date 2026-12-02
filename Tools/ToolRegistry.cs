@@ -8,22 +8,30 @@ namespace CityHelper.Tools;
 /// <summary>The single place where tools are registered. One line per tool.</summary>
 public static class ToolRegistry
 {
-    // The navigation order: the everyday tools, a divider, then the management tools (Options is added last by the main view model).
-    // A tool that is not named here goes at the end of the second group.
-    private static readonly string[] FirstGroup = { "Log Viewer", "PopmenuHero", "Player Notes", "Character Ordering", "ChatWatcher", "Bind", "Command Lookup", "Badge Lookup", "Icon Lookup" };
-    private static readonly string[] SecondGroup = { "Config Sync", "Log Manager", "PIGG Viewer", "Scheduler", "Backup" };
+    // The navigation order, a divider between the groups: the everyday tools; the viewers and references; then Config Sync &
+    // Backup (Options is added after it by the main view model). A tool that is not named here goes at the end of the last group.
+    private static readonly string[][] Groups =
+    {
+        new[] { "Logs", "PopMenu Hero", "Player Notes", "Character Ordering", "Chat Watcher", "Binds" },
+        new[] { "PIGG Viewer", "References" },
+        new[] { "Config Sync & Backup" },
+    };
 
-    /// <summary>All tools in navigation order, with a divider between the two groups.</summary>
+    /// <summary>All tools in navigation order, with a divider between the groups.</summary>
     public static IReadOnlyList<ITool> CreateAll(AppState state)
     {
         var all = Register(state).ToList();
-        int Rank(ITool t, string[] group) => Array.FindIndex(group, n => n.Equals(t.Name, StringComparison.OrdinalIgnoreCase));
-
-        var first = all.Where(t => Rank(t, FirstGroup) >= 0).OrderBy(t => Rank(t, FirstGroup));
-        var second = all.Where(t => Rank(t, FirstGroup) < 0)
-                        .OrderBy(t => Rank(t, SecondGroup) >= 0 ? Rank(t, SecondGroup) : int.MaxValue)
-                        .ThenBy(t => t.Name, StringComparer.OrdinalIgnoreCase);
-        return first.Append(new SeparatorTool()).Concat(second).ToList();
+        var result = new List<ITool>();
+        for (int g = 0; g < Groups.Length; g++)
+        {
+            if (g > 0)
+                result.Add(new SeparatorTool());
+            result.AddRange(Groups[g]
+                .Select(name => all.FirstOrDefault(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                .OfType<ITool>());
+        }
+        result.AddRange(all.Where(t => !result.Contains(t)).OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase));
+        return result;
     }
 
     private static ITool[] Register(AppState state) => new ITool[]
@@ -32,15 +40,10 @@ public static class ToolRegistry
         new Bind.BindTool(state),
         new PlayerNotes.PlayerNotesTool(state),
         new CharacterOrdering.CharacterOrderingTool(state),
-        new LogViewer.LogViewerTool(state),
+        new Logs.LogsTool(state),
         new PiggViewer.PiggViewerTool(state),
+        new References.ReferencesTool(),
         new ConfigSync.ConfigSyncTool(state),
-        new Backup.BackupTool(state),
-        new Scheduler.SchedulerTool(state),
-        new CommandLookup.CommandLookupTool(),
-        new BadgeLookup.BadgeLookupTool(),
-        new IconLookup.IconLookupTool(),
-        new LogManager.LogManagerTool(state),
         new ChatWatcher.ChatWatcherTool(state),
     };
 }

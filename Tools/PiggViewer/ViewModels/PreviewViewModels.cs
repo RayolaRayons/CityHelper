@@ -25,12 +25,43 @@ public sealed partial class TexturePreviewViewModel : PreviewViewModel
 {
     private const double ZoomStep = 0.95;      // per mouse wheel notch, as in the original
 
-    public TexturePreviewViewModel(TextureData texture, Func<Task> export) : base(export)
+    private readonly Func<Task>? _exportWithPath;
+
+    public TexturePreviewViewModel(TextureData texture, string fullPath, Func<Task> export, Func<Task> exportWithPath) : base(export)
     {
+        _exportWithPath = exportWithPath;
+        FullPathText = "Path: " + fullPath;
         Texture = texture;
         Bitmap = CreateBitmap(texture);
         InfoText = $"{texture.Width} x {texture.Height}   {texture.Version}   {texture.SourceName}" +
                    (texture.HasAlpha ? "   alpha" : "");
+        var names = TextureHeaderFields.Names(texture.Flags);
+        FlagsText = names.Count == 0 ? "" : "Flags: " + string.Join(", ", names) +
+                    (texture.Flags.HasFlag(TextureFlags.Fade) ? $"   (fade {texture.FadeClose:0.##} / {texture.FadeFar:0.##})" : "");
+        NoteText = Notes(texture.Flags);
+    }
+
+    public string FullPathText { get; }
+
+    /// <summary>Exports the texture's files into the chosen folder, recreating the archive folders it sits in.</summary>
+    [RelayCommand]
+    private Task ExportWithPath() => _exportWithPath?.Invoke() ?? Task.CompletedTask;
+
+    public string FlagsText { get; }
+    public string NoteText { get; }
+    public bool HasFlags => FlagsText.Length > 0;
+    public bool HasNote => NoteText.Length > 0;
+
+    /// <summary>What to keep in mind when editing a texture with these flags.</summary>
+    public static string Notes(TextureFlags flags)
+    {
+        var notes = new System.Collections.Generic.List<string>();
+        if (flags.HasFlag(TextureFlags.NormalMap) || flags.HasFlag(TextureFlags.BumpMap))
+            notes.Add("Normal map: the image is stored in the DXT5nm layout (red 0, green = normal Y, blue = specular, alpha = normal X). " +
+                      "Edit it in that layout; it does not look like an ordinary normal map.");
+        if (flags.HasFlag(TextureFlags.Fade))
+            notes.Add("Fade: when packed, the small mip levels are faded toward grey using the fade values above.");
+        return string.Join("\n", notes);
     }
 
     public TextureData Texture { get; }

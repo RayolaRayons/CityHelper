@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using CityHelper.Services;
+using CityHelper.Tools.Backup;
 
 namespace CityHelper.Tools.ConfigSync;
 
@@ -21,7 +22,12 @@ public sealed class EnvironmentSettings
 
     public bool MergeLogfiles { get; set; }
     public bool MergePrivateLogs { get; set; }
+
+    /// <summary>The items synced with the sync folder.</summary>
     public HashSet<string> EnabledItems { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>The items saved in a backup of this installation (the same item list as Config Sync, chosen separately).</summary>
+    public HashSet<string> BackupItems { get; set; } = new(StringComparer.Ordinal);
 
     public EnvironmentSettings Clone() => new(Name)
     {
@@ -31,6 +37,7 @@ public sealed class EnvironmentSettings
         MergeLogfiles = MergeLogfiles,
         MergePrivateLogs = MergePrivateLogs,
         EnabledItems = new HashSet<string>(EnabledItems, StringComparer.Ordinal),
+        BackupItems = new HashSet<string>(BackupItems, StringComparer.Ordinal),
     };
 
     /// <summary>Copies the inheritable values (not the name, use-default flag or game environment).</summary>
@@ -40,10 +47,14 @@ public sealed class EnvironmentSettings
         MergeLogfiles = other.MergeLogfiles;
         MergePrivateLogs = other.MergePrivateLogs;
         EnabledItems = new HashSet<string>(other.EnabledItems, StringComparer.Ordinal);
+        BackupItems = new HashSet<string>(other.BackupItems, StringComparer.Ordinal);
     }
 }
 
-/// <summary>All Config Sync settings, persisted to the [ConfigSync.*] sections of CityHelper.ini.</summary>
+/// <summary>
+/// All Config Sync settings (and which items each installation backs up), persisted to the [ConfigSync.*] sections of
+/// CityHelper.ini.
+/// </summary>
 public sealed class ConfigSyncSettings
 {
     public string DefaultEnvironment { get; set; } = "";
@@ -73,6 +84,7 @@ public sealed class ConfigSyncSettings
     {
         UseDefault = !isDefault,
         EnabledItems = new HashSet<string>(SyncItems.All.Select(i => i.Key), StringComparer.Ordinal),
+        BackupItems = new HashSet<string>(SyncItems.All.Select(i => i.Key), StringComparer.Ordinal),
     };
 
     /// <summary>Loads the file, then makes sure every given environment exists and a valid default is set.</summary>
@@ -82,6 +94,12 @@ public sealed class ConfigSyncSettings
         var lines = IniStore.ReadLines("ConfigSync", "configsync.ini", path);
         if (lines != null)
             settings.Parse(lines);
+
+        // Settings saved before backups were chosen per installation: the backup items were one list of their own
+        // (Backup's old [Items] section), or, before that, the same as the synced items
+        var legacyBackup = path is null ? BackupSettings.ReadLegacyItems() : null;
+        foreach (var env in settings.Environments.Where(e => !settings._withBackupItems.Contains(e)))
+            env.BackupItems = new HashSet<string>(legacyBackup ?? env.EnabledItems, StringComparer.Ordinal);
 
         settings.Environments.RemoveAll(e => !environmentNames.Contains(e.Name, StringComparer.OrdinalIgnoreCase));
         if (settings.Find(settings.DefaultEnvironment) is null)
@@ -116,12 +134,20 @@ public sealed class ConfigSyncSettings
             sb.Append("merge_private_logs = ").Append(Bool(env.MergePrivateLogs)).Append('\n');
             foreach (var item in SyncItems.All)
                 sb.Append(item.Key).Append(" = ").Append(Bool(env.EnabledItems.Contains(item.Key))).Append('\n');
+            foreach (var item in SyncItems.All)
+                sb.Append(BackupKeyPrefix).Append(item.Key).Append(" = ").Append(Bool(env.BackupItems.Contains(item.Key))).Append('\n');
             sb.Append('\n');
         }
         IniStore.WriteText("ConfigSync", sb.ToString(), path);
     }
 
     private static string Bool(bool b) => b ? "true" : "false";
+
+    /// <summary>The ini key of an item's "include in backup" flag: backup_item_&lt;item&gt;.</summary>
+    private const string BackupKeyPrefix = "backup_item_";
+
+    // Environments whose section had backup item keys (the others are migrated from the older settings)
+    private readonly HashSet<EnvironmentSettings> _withBackupItems = new();
 
     private void Parse(IEnumerable<string> lines)
     {
@@ -170,7 +196,13 @@ public sealed class ConfigSyncSettings
                     case "merge_private_notes":   // older name of this setting
                         current.MergePrivateLogs = on; break;
                     default:
-                        if (items.Contains(key) && on)
+                        if (key.StartsWith(BackupKeyPrefix, StringComparison.Ordinal) && items.Contains(key[BackupKeyPrefix.Length..]))
+                        {
+                            _withBackupItems.Add(current);
+                            if (on)
+                                current.BackupItems.Add(key[BackupKeyPrefix.Length..]);
+                        }
+                        else if (items.Contains(key) && on)
                             current.EnabledItems.Add(key);
                         break;
                 }

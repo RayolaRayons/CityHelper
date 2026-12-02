@@ -120,26 +120,16 @@ public sealed partial class SystemViewModel : ViewModelBase
 
         _optionSections = new List<OptionsSectionViewModel> { new ThemeOptionsViewModel(), new InstallationsViewModel(_state) };
         _optionSections.AddRange(_tools.Select(t => t.CreateOptionsSection()).OfType<OptionsSectionViewModel>());
+        _optionSections.Add(new UpdateOptionsViewModel());      // last, so the tools' sections stay first under Options
 
         var optionNode = new SystemNode("Options", null);
-        SystemNode? systemNode = null, logsNode = null;
+        SystemNode? systemNode = null;
         foreach (var section in _optionSections)
         {
             var item = new SystemSectionItem(section.Title, section);
             Sections.Add(item);
             if (section is ThemeOptionsViewModel)
                 systemNode = new SystemNode(section.Title, item);       // System sits at the top level, not under Options
-            else if (section.Title is "Log Manager" or "Log Viewer")
-            {
-                // The log tools' options sit together under one "Logs" heading
-                if (logsNode is null)
-                {
-                    logsNode = new SystemNode("Logs", null);
-                    optionNode.Children.Add(logsNode);
-                }
-                logsNode.Children.Add(new SystemNode(section.Title, item));
-                logsNode.Target ??= item;
-            }
             else
                 optionNode.Children.Add(new SystemNode(section.Title, item));
         }

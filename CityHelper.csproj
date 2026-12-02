@@ -22,6 +22,9 @@
     <!-- The macro image list and its pictures (a zip of the Cache\MacroImages folder), unpacked on first use -->
     <AvaloniaResource Remove="Assets\badges-all.json" />
     <EmbeddedResource Include="Assets\badges-all.json" LogicalName="CityHelper.Badges.json" />
+    <!-- The player power names (archetype > power set > power), for the power lookup -->
+    <AvaloniaResource Remove="Assets\Powers.json" />
+    <EmbeddedResource Include="Assets\Powers.json" LogicalName="CityHelper.Powers.json" />
     <AvaloniaResource Remove="Assets\MacroImages.zip" />
     <EmbeddedResource Include="Assets\MacroImages.zip" LogicalName="CityHelper.MacroImages.zip" />
   </ItemGroup>

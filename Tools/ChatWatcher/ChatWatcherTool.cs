@@ -16,7 +16,7 @@ public sealed class ChatWatcherTool : ITool
         _vm = new(() => new ChatWatcherViewModel(state));
     }
 
-    public string Name => "ChatWatcher";
+    public string Name => "Chat Watcher";
 
     public ViewModelBase CreateViewModel(AppState state) => _vm.Value;
 

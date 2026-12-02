@@ -12,7 +12,7 @@ public sealed record BadgeImportResult(int Badges, string? Error);
 
 /// <summary>
 /// The badge list (badges-all.json). A copy is built into the program. A newer badges-all.json can be imported
-/// (Options > System); it is kept in Cache\Badges beside the settings and used from then on.
+/// (Options > Update); it is kept in Cache\Badges beside the settings and used from then on.
 /// </summary>
 public static class BadgeCache
 {
@@ -63,7 +63,7 @@ public static class BadgeCache
 
     public const string DownloadUrl = "https://hcvault.cityofheroes.dev/badges/export.json";
 
-    /// <summary>Raised after a new list has been kept, so an open Badge Lookup can read it.</summary>
+    /// <summary>Raised after a new list has been kept, so an open References > Badges tab can read it.</summary>
     public static event Action? Updated;
 
     /// <summary>Downloads the current list from the Homecoming vault (one request) and keeps it as the list to use.</summary>

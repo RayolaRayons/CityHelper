@@ -3,15 +3,17 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using CityHelper.Services;
+using CityHelper.Tools.Backup;
 using CityHelper.ViewModels;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace CityHelper.Tools.ConfigSync.ViewModels;
 
-public sealed partial class ItemToggle : ObservableObject
+/// <summary>One row of the items grid: an item, and whether it is synced and whether it is saved in backups.</summary>
+public sealed partial class ItemRow : ObservableObject
 {
-    public ItemToggle(string key, string displayName)
+    public ItemRow(string key, string displayName)
     {
         Key = key;
         DisplayName = displayName;
@@ -21,7 +23,10 @@ public sealed partial class ItemToggle : ObservableObject
     public string DisplayName { get; }
 
     [ObservableProperty]
-    private bool _isChecked;
+    private bool _sync;
+
+    [ObservableProperty]
+    private bool _backup;
 }
 
 /// <summary>Editable copy of one environment's settings.</summary>
@@ -35,7 +40,7 @@ public sealed partial class EnvironmentEditor : ObservableObject
         Name = settings.Name;
         _gameEnvironment = SyncItems.GameEnvironments.Contains(settings.GameEnvironment)
             ? settings.GameEnvironment : SyncItems.DefaultGameEnvironment;
-        ItemToggles = SyncItems.All.Select(i => new ItemToggle(i.Key, i.DisplayName)).ToList();
+        ItemRows = SyncItems.All.Select(i => new ItemRow(i.Key, i.DisplayName)).ToList();
         _isDefault = isDefault;
         _useDefault = settings.UseDefault && !isDefault;
         Apply(settings);
@@ -44,7 +49,7 @@ public sealed partial class EnvironmentEditor : ObservableObject
     }
 
     public string Name { get; }
-    public IReadOnlyList<ItemToggle> ItemToggles { get; }
+    public IReadOnlyList<ItemRow> ItemRows { get; }
     public IReadOnlyList<string> GameEnvironments => SyncItems.GameEnvironments;
 
     /// <summary>Folder under settings this installation uses; belongs to the installation, so it is not inherited.</summary>
@@ -84,8 +89,13 @@ public sealed partial class EnvironmentEditor : ObservableObject
             MergeLogfiles = MergeLogfiles,
             MergePrivateLogs = MergePrivateLogs,
         };
-        foreach (var t in ItemToggles.Where(t => t.IsChecked))
-            s.EnabledItems.Add(t.Key);
+        foreach (var row in ItemRows)
+        {
+            if (row.Sync)
+                s.EnabledItems.Add(row.Key);
+            if (row.Backup)
+                s.BackupItems.Add(row.Key);
+        }
         return s;
     }
 
@@ -94,8 +104,11 @@ public sealed partial class EnvironmentEditor : ObservableObject
         BackupFolder = s.BackupFolder;
         MergeLogfiles = s.MergeLogfiles;
         MergePrivateLogs = s.MergePrivateLogs;
-        foreach (var t in ItemToggles)
-            t.IsChecked = s.EnabledItems.Contains(t.Key);
+        foreach (var row in ItemRows)
+        {
+            row.Sync = s.EnabledItems.Contains(row.Key);
+            row.Backup = s.BackupItems.Contains(row.Key);
+        }
     }
 
     /// <summary>Shows the default's values (read-only) while "use default" is on; remembers our own to restore.</summary>
@@ -122,6 +135,7 @@ public sealed partial class EnvironmentEditor : ObservableObject
     }
 }
 
+/// <summary>The "Config Sync &amp; Backup" options page: per installation, what to sync and what to back up, in one grid.</summary>
 public sealed partial class ConfigSyncOptionsViewModel : OptionsSectionViewModel
 {
     private readonly ConfigSyncSettings _settings;
@@ -131,6 +145,8 @@ public sealed partial class ConfigSyncOptionsViewModel : OptionsSectionViewModel
     {
         _settings = settings;
         _validateOrphanedLogs = settings.ValidateOrphanedLogs;
+        _backupLocation = BackupSettings.Load().Location;
+        DefaultBackupLocation = state is null ? System.IO.Path.Combine(IniStore.DataDirectory, "Backup") : BackupSettings.DefaultLocation(state);
         foreach (var name in environmentNames)
         {
             var env = settings.Find(name) ?? ConfigSyncSettings.NewEnvironment(name, false);
@@ -160,7 +176,16 @@ public sealed partial class ConfigSyncOptionsViewModel : OptionsSectionViewModel
         }
     }
 
-    public override string Title => "Config Sync";
+    public override string Title => "Config Sync & Backup";
+
+    /// <summary>Where backups are saved (all installations); empty means <see cref="DefaultBackupLocation"/>.</summary>
+    [ObservableProperty]
+    private string _backupLocation;
+
+    /// <summary>Used when the backup location is left empty.</summary>
+    public string DefaultBackupLocation { get; }
+
+    public string BackupLocationHint => "Empty = " + DefaultBackupLocation;
 
     private EnvironmentEditor? EditorFor(string? installationName) =>
         installationName is null ? null : Environments.FirstOrDefault(e => e.Name.Equals(installationName, StringComparison.OrdinalIgnoreCase));
@@ -228,6 +253,7 @@ public sealed partial class ConfigSyncOptionsViewModel : OptionsSectionViewModel
         try
         {
             _settings.Save();
+            new BackupSettings { Location = BackupLocation.Trim() }.Save();
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {

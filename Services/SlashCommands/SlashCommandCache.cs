@@ -13,7 +13,7 @@ public sealed record SlashCommandReparseResult(int Commands, int Skipped, string
 
 /// <summary>
 /// The slash command list as JSON. A copy made from the wiki is built into the program (Assets\SlashCommands.json),
-/// so nothing has to be parsed at run time. Reparsing the wiki page (Options > System) saves a newer copy in
+/// so nothing has to be parsed at run time. Reparsing the wiki page (Options > Update) saves a newer copy in
 /// Cache\SlashCommands beside the settings, which is used from then on.
 /// </summary>
 public static class SlashCommandCache
@@ -24,7 +24,7 @@ public static class SlashCommandCache
     public static string Directory => Path.Combine(IniStore.DataDirectory, "Cache", "SlashCommands");
     public static string FilePath => Path.Combine(Directory, "slashcommands.json");
 
-    /// <summary>The commands: the reparsed copy if there is one, otherwise the one built into the program.</summary>
+    /// <summary>The commands: the updated copy if there is one, otherwise the one built into the program.</summary>
     public static List<SlashCommand> Load()
     {
         if (File.Exists(FilePath) && Read(File.ReadAllText(FilePath)) is { Count: > 0 } cached)
@@ -49,12 +49,12 @@ public static class SlashCommandCache
 
     public static string Serialize(IEnumerable<SlashCommand> commands) => JsonSerializer.Serialize(commands, Json);
 
-    /// <summary>"620 commands (reparsed from the wiki 2026-11-24 17:30)" or "... (built into the program)".</summary>
+    /// <summary>"620 commands (updated from the wiki 2026-11-24 17:30)" or "... (built into the program)".</summary>
     public static string Describe()
     {
         var count = Load().Count;
         return File.Exists(FilePath)
-            ? $"{count:N0} commands (reparsed from the wiki {File.GetLastWriteTime(FilePath):yyyy-MM-dd HH:mm})."
+            ? $"{count:N0} commands (updated from the wiki {File.GetLastWriteTime(FilePath):yyyy-MM-dd HH:mm})."
             : $"{count:N0} commands (the copy built into the program).";
     }
 

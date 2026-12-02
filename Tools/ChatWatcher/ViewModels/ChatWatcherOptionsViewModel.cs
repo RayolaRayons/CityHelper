@@ -57,7 +57,7 @@ public sealed partial class ChatWatcherOptionsViewModel : OptionsSectionViewMode
     /// <summary>Shows the filter editor; returns true if it was saved. Provided by the view.</summary>
     public Func<FilterEditorViewModel, Task<bool>>? EditorDialog { get; set; }
 
-    public override string Title => "ChatWatcher";
+    public override string Title => "Chat Watcher";
 
     public ObservableCollection<FilterRowViewModel> Rows { get; } = new();
 

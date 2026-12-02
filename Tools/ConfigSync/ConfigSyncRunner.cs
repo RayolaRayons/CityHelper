@@ -46,7 +46,7 @@ public static class ConfigSyncRunner
         var env = settings.Effective(inst.Name);
         var gameEnv = settings.Find(inst.Name)?.GameEnvironment ?? SyncItems.DefaultGameEnvironment;
         if (string.IsNullOrWhiteSpace(env.BackupFolder))
-            return (items, $"No sync folder is set for \"{inst.Name}\" (Options > Config Sync).");
+            return (items, $"No sync folder is set for \"{inst.Name}\" (Options > Config Sync & Backup).");
         var backup = env.BackupFolder;
 
         foreach (var item in SyncItems.All.Where(i => env.EnabledItems.Contains(i.Key)))

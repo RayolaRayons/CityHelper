@@ -36,7 +36,7 @@ public static class SyncItems
     {
         new SyncItemDef("mods", "Mods", new[] { "assets/mods" }),
         // Only the .txt files directly in logs; private chat history (logs\private) is its own item
-        new SyncItemDef("logfiles", "Logfiles", new[] { "accounts/{account}/logs" }, FilePattern: "*.txt", Recursive: false),
+        new SyncItemDef("logfiles", "Logs", new[] { "accounts/{account}/logs" }, FilePattern: "*.txt", Recursive: false),
         new SyncItemDef("private_logs", "Private Logs", new[] { "accounts/{account}/logs/private" }),
         new SyncItemDef("player_notes", "Player Notes", new[] { "accounts/{account}/playernotes.txt" }),
         new SyncItemDef("popmenus", "Popmenus", new[] { "data/texts/English/menus" }),

@@ -58,6 +58,40 @@ public partial class PopMenuHeroView : UserControl
             node.Icon = name;
     }
 
+    /// <summary>Badge(s) field: pick a badge from the cached list and add its internal name to the list.</summary>
+    private async void OnLookupBadge(object? sender, RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner || (sender as Control)?.DataContext is not LockedOptionNodeViewModel node)
+            return;
+        var name = await new CityHelper.Views.BadgePickerWindow().ShowDialog<string?>(owner);
+        if (string.IsNullOrEmpty(name))
+            return;
+        var current = node.Badge.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (!current.Contains(name, StringComparer.OrdinalIgnoreCase))
+            node.Badge = string.Join(" ", current.Append(name));
+    }
+
+    private async void OnLookupPowerReady(object? sender, RoutedEventArgs e)
+    {
+        if (await PickPowerAsync(sender) is { } picked)
+            picked.Node.PowerReady = picked.Name;
+    }
+
+    private async void OnLookupPowerOwned(object? sender, RoutedEventArgs e)
+    {
+        if (await PickPowerAsync(sender) is { } picked)
+            picked.Node.PowerOwned = picked.Name;
+    }
+
+    /// <summary>Opens the power search window for the locked option the button belongs to; returns the chosen power name.</summary>
+    private async Task<(LockedOptionNodeViewModel Node, string Name)?> PickPowerAsync(object? sender)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner || (sender as Control)?.DataContext is not LockedOptionNodeViewModel node)
+            return null;
+        var name = await new CityHelper.Views.PowerPickerWindow().ShowDialog<string?>(owner);
+        return string.IsNullOrEmpty(name) ? null : (node, name);
+    }
+
     private async void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
     {
         if (TopLevel.GetTopLevel(this) is not { } top || Vm is null)

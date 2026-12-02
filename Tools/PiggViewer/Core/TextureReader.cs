@@ -17,6 +17,9 @@ public sealed class TextureData
     public required string Version { get; init; }    // "TEX" (v1) or "TX2" (v2)
     public required string SourceName { get; init; } // name of the embedded image, e.g. "ground.tga"
     public required IReadOnlyList<ExportSegment> Segments { get; init; }
+    public TextureFlags Flags { get; init; }
+    public float FadeClose { get; init; }
+    public float FadeFar { get; init; }
 }
 
 /// <summary>
@@ -101,6 +104,9 @@ public static class TextureReader
             Version = version,
             SourceName = textureName,
             Segments = segments,
+            Flags = TextureHeaderFields.ReadFlags(blob),
+            FadeClose = TextureHeaderFields.ReadFade(blob).Close,
+            FadeFar = TextureHeaderFields.ReadFade(blob).Far,
         };
     }
 

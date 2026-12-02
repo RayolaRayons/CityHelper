@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CityHelper.Tools.References.ViewModels"
+             x:Class="CityHelper.Tools.References.Views.ReferencesView"
+             x:DataType="vm:ReferencesViewModel">
+
+  <!-- Only the tab that is showing is on screen; a lookup is created the first time its tab is opened -->
+  <TabControl SelectedIndex="{Binding SelectedTab}">
+    <TabItem Header="Commands">
+      <ContentControl Content="{Binding Commands}" />
+    </TabItem>
+    <TabItem Header="Badges">
+      <ContentControl Content="{Binding Badges}" />
+    </TabItem>
+    <TabItem Header="Icons">
+      <ContentControl Content="{Binding Icons}" />
+    </TabItem>
+  </TabControl>
+</UserControl>

@@ -80,7 +80,7 @@ public static class LogOperations
         var result = new LogOperationResult();
         if (files.Count == 0)
         {
-            result.Errors.Add("No files are checked.");
+            result.Errors.Add("No files are selected.");
             return result;
         }
 
@@ -201,7 +201,7 @@ public static class LogOperations
         var result = new LogOperationResult();
         if (files.Count == 0)
         {
-            result.Errors.Add("No files are checked.");
+            result.Errors.Add("No files are selected.");
             return result;
         }
 
@@ -263,16 +263,8 @@ public static class LogOperations
         try
         {
             var lines = File.ReadAllLines(file);
-            int changed = 0;
-            for (int i = 0; i < lines.Length; i++)
-            {
-                var fixedLine = TimestampChannel.Replace(lines[i], "$1[System]");
-                if (fixedLine != lines[i])
-                {
-                    lines[i] = fixedLine;
-                    changed++;
-                }
-            }
+            int changed = ApplyTimestampFix(lines);
+
             if (changed == 0)
             {
                 result.Messages.Add($"{name}: no timestamped system messages found");
@@ -316,28 +308,8 @@ public static class LogOperations
         try
         {
             var lines = File.ReadAllLines(file);
-            int changed = 0;
-            for (int i = 0; i < lines.Length; i++)
-            {
-                var m = UnbracketedLine.Match(lines[i]);
-                if (m.Success)
-                {
-                    var channel = LogClassifier.Classify(lines[i]);
-                    if (channel is not (LogChannel.Combat or LogChannel.System or LogChannel.Reward or LogChannel.Auction))
-                        continue;
-                    lines[i] = $"{m.Groups[1].Value} [{LogChannels.TagName(channel)}] {m.Groups[2].Value}";
-                    changed++;
-                    continue;
-                }
+            int changed = ApplyChannels(lines);
 
-                // A line given [System] earlier that the patterns now know to be Combat / Reward / Auction
-                var tagged = SystemTaggedLine.Match(lines[i]);
-                if (tagged.Success && KnownMessages.Identify(tagged.Groups[2].Value) is { } known && known != LogChannel.System)
-                {
-                    lines[i] = $"{tagged.Groups[1].Value} [{LogChannels.TagName(known)}] {tagged.Groups[2].Value}";
-                    changed++;
-                }
-            }
             if (changed == 0)
             {
                 result.Messages.Add($"{name}: no lines need a channel");
@@ -401,6 +373,63 @@ public static class LogOperations
             }
         }
         return result;
+    }
+
+    // ------------------------------------------------------------ scanning
+
+    /// <summary>The lines in place that have a timestamp as their channel become "[System]"; returns how many.</summary>
+    private static int ApplyTimestampFix(string[] lines)
+    {
+        int changed = 0;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var fixedLine = TimestampChannel.Replace(lines[i], "$1[System]");
+            if (fixedLine != lines[i])
+            {
+                lines[i] = fixedLine;
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    /// <summary>Gives the lines in place the channel the known messages identify; returns how many changed.</summary>
+    private static int ApplyChannels(string[] lines)
+    {
+        int changed = 0;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var m = UnbracketedLine.Match(lines[i]);
+            if (m.Success)
+            {
+                var channel = LogClassifier.Classify(lines[i]);
+                if (channel is not (LogChannel.Combat or LogChannel.System or LogChannel.Reward or LogChannel.Auction))
+                    continue;
+                lines[i] = $"{m.Groups[1].Value} [{LogChannels.TagName(channel)}] {m.Groups[2].Value}";
+                changed++;
+                continue;
+            }
+
+            // A line given [System] earlier that the patterns now know to be Combat / Reward / Auction
+            var tagged = SystemTaggedLine.Match(lines[i]);
+            if (tagged.Success && KnownMessages.Identify(tagged.Groups[2].Value) is { } known && known != LogChannel.System)
+            {
+                lines[i] = $"{tagged.Groups[1].Value} [{LogChannels.TagName(known)}] {tagged.Groups[2].Value}";
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    /// <summary>How many lines each operation would change in the file, without changing anything.</summary>
+    public static (int Cleanup, int Insert, int Fix) Scan(string file, IReadOnlySet<LogChannel> keep)
+    {
+        var lines = File.ReadAllLines(file);
+        int fix = ApplyTimestampFix((string[])lines.Clone());
+        int insert = ApplyChannels((string[])lines.Clone());
+        var entries = LogMerger.Parse(lines);
+        int removed = entries.Sum(e => e.Lines.Count) - entries.Where(e => keep.Contains(LogClassifier.Classify(e))).Sum(e => e.Lines.Count);
+        return (removed, insert, fix);
     }
 
     // -------------------------------------------------------------- helpers

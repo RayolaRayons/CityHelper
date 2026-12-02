@@ -20,6 +20,17 @@ public sealed record DdsInfo(int Width, int Height, int MipLevels, DdsFormat For
 {
     public const int HeaderSize = 128;       // "DDS " + the 124 byte header
 
+    /// <summary>Bits per pixel and channel masks of an uncompressed image (0 for compressed ones).</summary>
+    public int RgbBitCount { get; init; }
+    public uint RedMask { get; init; }
+    public uint GreenMask { get; init; }
+    public uint BlueMask { get; init; }
+    public uint AlphaMask { get; init; }
+
+    /// <summary>32-bit A8R8G8B8: the one uncompressed layout the game's textures use for a mip block (GL format 7).</summary>
+    public bool IsArgb8888 => Format == DdsFormat.Uncompressed && RgbBitCount == 32 &&
+        RedMask == 0x00FF0000 && GreenMask == 0x0000FF00 && BlueMask == 0x000000FF && AlphaMask == 0xFF000000;
+
     /// <summary>Size in bytes of one level of a block-compressed image (4x4 blocks).</summary>
     public static int LevelSize(DdsFormat format, int width, int height) =>
         Math.Max(1, (width + 3) / 4) * Math.Max(1, (height + 3) / 4) * (format == DdsFormat.Dxt1 ? 8 : 16);
@@ -51,7 +62,14 @@ public sealed record DdsInfo(int Width, int Height, int MipLevels, DdsFormat For
         else
             format = (pixelFormatFlags & 0x41) != 0 ? DdsFormat.Uncompressed : DdsFormat.Other;   // RGB / ALPHAPIXELS
 
-        return new DdsInfo(width, height, mips, format, HeaderSize);
+        return new DdsInfo(width, height, mips, format, HeaderSize)
+        {
+            RgbBitCount = BinaryPrimitives.ReadInt32LittleEndian(dds.AsSpan(88)),
+            RedMask = BinaryPrimitives.ReadUInt32LittleEndian(dds.AsSpan(92)),
+            GreenMask = BinaryPrimitives.ReadUInt32LittleEndian(dds.AsSpan(96)),
+            BlueMask = BinaryPrimitives.ReadUInt32LittleEndian(dds.AsSpan(100)),
+            AlphaMask = BinaryPrimitives.ReadUInt32LittleEndian(dds.AsSpan(104)),
+        };
     }
 
     /// <summary>Builds a .dds from block-compressed levels (largest first), for tools and tests.</summary>

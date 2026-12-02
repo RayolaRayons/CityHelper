@@ -37,21 +37,14 @@
         <ToggleButton Content="Times" IsChecked="{Binding ShowTimes}" ToolTip.Tip="Show the time on each line" />
         <ToggleButton Content="Channels" IsChecked="{Binding ShowChannels}" ToolTip.Tip="Show the [channel] on each line" />
         <ToggleButton Content="Characters" IsChecked="{Binding ShowCharacters}" ToolTip.Tip="Show who said it" />
-        <ToggleButton Content="Cleanup" IsChecked="{Binding ShowCleanup}"
-                      ToolTip.Tip="Mark in red the lines Cleanup Logfile would remove (the channels unchecked in Options > Log Manager)" />
+        <ToggleButton Content="Show Cleanup" IsChecked="{Binding ShowCleanup}"
+                      ToolTip.Tip="Mark in red the lines the Log Manager's Clean Up Logs would remove (the channels unchecked in Options > Logs)" />
         <Border Width="1" Background="{DynamicResource ChBorder}" Margin="6,2" />
         <Button Content="Refresh" Command="{Binding RefreshCommand}"
                 ToolTip.Tip="Reload the log file from disk, keeping the channel and character filters, and run the current search again (F5)" />
         <Border Width="1" Background="{DynamicResource ChBorder}" Margin="6,2" />
         <Button Content="Copy" Click="OnCopyClick"
                 ToolTip.Tip="Copy the selected lines (Ctrl+C), as shown: hidden dates, times, channels and color codes are left out. Ctrl+A selects all." />
-        <Border Width="1" Background="{DynamicResource ChBorder}" Margin="6,2" />
-        <Button Content="Fix System" Command="{Binding FixSystemCommand}"
-                ToolTip.Tip="Rewrite channels that are a timestamp, e.g. [05:53], as [System] in this log file (needs the option in Options > Log Manager)." />
-        <Button Content="Insert Channels" Command="{Binding InsertChannelsCommand}"
-                ToolTip.Tip="Add [Combat] or [System] to the lines of this log that have no channel but are known combat or system messages. Emotes are left alone." />
-        <Button Content="Cleanup Logfile" Command="{Binding CleanupLogfileCommand}"
-                ToolTip.Tip="Remove the channels that are not selected in Options > Log Manager from this log file." />
       </WrapPanel>
 
       <!-- Second row: highlight / search -->
@@ -64,8 +57,8 @@
             <KeyBinding Gesture="Shift+Enter" Command="{Binding PreviousResultCommand}" />
           </TextBox.KeyBindings>
         </TextBox>
-        <Button Content="◀" Command="{Binding PreviousResultCommand}" ToolTip.Tip="Previous result (Shift+Enter)" />
-        <Button Content="▶" Command="{Binding NextResultCommand}" ToolTip.Tip="Next result (Enter)" />
+        <Button Command="{Binding PreviousResultCommand}" ToolTip.Tip="Previous result (Shift+Enter)"><PathIcon Width="14" Height="14" Data="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" /></Button>
+        <Button Command="{Binding NextResultCommand}" ToolTip.Tip="Next result (Enter)"><PathIcon Width="14" Height="14" Data="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" /></Button>
       </StackPanel>
     </StackPanel>
 

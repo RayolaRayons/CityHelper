@@ -96,7 +96,7 @@ public sealed partial class IconLookupViewModel : ViewModelBase, IStatusSource
         Selected = rows.FirstOrDefault(r => r.IsImage);
     }
 
-    /// <summary>Reads the icon cache again (after a sync in Options).</summary>
+    /// <summary>Reads the icon cache again (after an update in Options).</summary>
     [RelayCommand]
     public void Refresh() => Load();
 }

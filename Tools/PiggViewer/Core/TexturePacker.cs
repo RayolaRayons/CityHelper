@@ -23,6 +23,7 @@ public static class TexturePacker
     private const int PreloadMaxSize = 8;               // the mip block starts at the first level no bigger than 8 texels
     private const int GlDxt1 = 0x83F1;
     private const int GlDxt5 = 0x83F3;                  // also used for DXT3 images, as in the game's own textures
+    private const int GlArgb8888 = 7;                   // TEXFMT_ARGB_8888, as found in the game's uncompressed textures
 
     /// <summary>Everything in a texture before the image: the header with the name, and the mip block if any.</summary>
     public sealed record Parts(byte[] Header, byte[]? MipBlock, byte[] Image);
@@ -72,8 +73,12 @@ public static class TexturePacker
         var info = DdsInfo.Parse(image);
 
         if (mipBlock != null && regenerateMip)
-            mipBlock = BuildMipBlock(image) ?? throw new InvalidDataException(
-                $"The image format ({info.Format}) can't be used for the mip block; save the image as DXT1, DXT3 or DXT5.");
+        {
+            var flags = TextureHeaderFields.ReadFlags(header);
+            var (close, far) = TextureHeaderFields.ReadFade(header);
+            mipBlock = BuildMipBlock(image, flags, close, far) ?? throw new InvalidDataException(
+                $"The image format ({info.Format}) can't be used for the mip block; save the image as DXT1, DXT3, DXT5 or uncompressed 32-bit (A8R8G8B8).");
+        }
 
         int mipLength = mipBlock?.Length ?? 0;
         var result = new byte[header.Length + mipLength + image.Length];
@@ -93,12 +98,15 @@ public static class TexturePacker
 
     /// <summary>
     /// Builds the mip block for a DXT image: the levels from the first one no larger than 8 texels down to 1x1, re-encoded.
-    /// Returns null if the image isn't DXT1 / DXT3 / DXT5.
+    /// Works for DXT1 / DXT3 / DXT5 images and for uncompressed 32-bit A8R8G8B8 ones (stored as raw pixels); returns null
+    /// for any other format. A texture with the Fade flag has its small levels faded toward grey, as GetTex does when it
+    /// builds the texture (<paramref name="fadeClose"/> / <paramref name="fadeFar"/> are the header's fade values).
     /// </summary>
-    public static byte[]? BuildMipBlock(byte[] dds)
+    public static byte[]? BuildMipBlock(byte[] dds, TextureFlags flags = TextureFlags.None, float fadeClose = 0, float fadeFar = 0)
     {
         var info = DdsInfo.Parse(dds);
-        if (info.Format is not (DdsFormat.Dxt1 or DdsFormat.Dxt3 or DdsFormat.Dxt5))
+        bool compressed = info.Format is DdsFormat.Dxt1 or DdsFormat.Dxt3 or DdsFormat.Dxt5;
+        if (!compressed && !info.IsArgb8888)
             return null;
 
         var image = Pfimage.FromStream(new MemoryStream(dds));
@@ -107,19 +115,28 @@ public static class TexturePacker
         var level = ToTightBgra(image);
         int width = image.Width, height = image.Height;
 
+        var fade = flags.HasFlag(TextureFlags.Fade) && float.IsFinite(fadeClose) && float.IsFinite(fadeFar)
+            ? FadeRatios(width, height, fadeClose, fadeFar) : null;
+
         // Walk down to the first preload level
+        int levelIndex = 0;
         while (Math.Max(width, height) > PreloadMaxSize)
+        {
             level = DxtEncoder.Downsample(level, width, height, out width, out height);
+            levelIndex++;
+        }
 
         bool dxt5 = info.Format != DdsFormat.Dxt1;
         int preloadWidth = width, preloadHeight = height;
         var data = new List<byte[]>();
         while (true)
         {
-            data.Add(DxtEncoder.Encode(level, width, height, dxt5));
+            var shown = fade is not null && levelIndex < fade.Length ? Faded(level, fade[levelIndex]) : level;
+            data.Add(compressed ? DxtEncoder.Encode(shown, width, height, dxt5) : shown);
             if (width == 1 && height == 1)
                 break;
             level = DxtEncoder.Downsample(level, width, height, out width, out height);
+            levelIndex++;
         }
 
         using var ms = new MemoryStream();
@@ -127,10 +144,48 @@ public static class TexturePacker
         w.Write(MipHeaderSize);
         w.Write(preloadWidth);
         w.Write(preloadHeight);
-        w.Write(dxt5 ? GlDxt5 : GlDxt1);
+        w.Write(compressed ? (dxt5 ? GlDxt5 : GlDxt1) : GlArgb8888);
         foreach (var d in data)
             w.Write(d);
         return ms.ToArray();
+    }
+
+    /// <summary>
+    /// How much of the real color each mip level keeps (the rest is mid grey), from GetTex: level n keeps
+    /// close - n^2 * (1 - far) / levels^2, limited to 0..1, and never more than the level before it.
+    /// </summary>
+    public static float[] FadeRatios(int width, int height, float close, float far)
+    {
+        int levels = 1;
+        for (int size = Math.Max(width, height); size > 1; size >>= 1)
+            levels++;
+
+        var ratios = new float[levels];
+        float previous = 1f;
+        for (int n = 0; n < levels; n++)
+        {
+            float ratio = close - (n * n * (1f - far) / ((float)levels * levels));
+            ratio = Math.Clamp(ratio, 0f, 1f) * previous;
+            ratios[n] = ratio;
+            previous = ratio;
+        }
+        return ratios;
+    }
+
+    /// <summary>A copy of the BGRA level with the color channels pulled toward grey (alpha is left alone).</summary>
+    private static byte[] Faded(byte[] bgra, float ratio)
+    {
+        if (ratio >= 1f)
+            return bgra;
+        var result = (byte[])bgra.Clone();
+        float grey = 128f * (1f - ratio);
+        for (int i = 0; i < result.Length; i += 4)
+        {
+            result[i] = (byte)(result[i] * ratio + grey);
+            result[i + 1] = (byte)(result[i + 1] * ratio + grey);
+            result[i + 2] = (byte)(result[i + 2] * ratio + grey);
+        }
+        return result;
     }
 
     private static byte[] ToTightBgra(IImage image)
