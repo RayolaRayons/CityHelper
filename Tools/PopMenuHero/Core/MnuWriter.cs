@@ -110,6 +110,5 @@ public sealed class MnuWriter
     }
 
     /// <summary>Quote a value, using &lt;&amp; &amp;&gt; if it contains double-quotes.</summary>
-    internal static string QuoteValue(string text) =>
-        text.Contains('"') ? $"<& {text} &>" : $"\"{text}\"";
+    internal static string QuoteValue(string text) => CityHelper.Services.CommandQuote.Wrap(text);
 }

@@ -79,8 +79,15 @@ public partial class PopMenuHeroViewModel : ViewModelBase, IEditHost
         new RibbonCommand("Expand All", ExpandAllCommand, "Expand all"),
         new RibbonCommand("Collapse Root", CollapseToRootCommand, "Collapse to root"),
         new RibbonCommand("Collapse All", CollapseAllCommand, "Collapse all"),
-        new RibbonCommand("MNU Preview", OpenPreviewCommand, "MNU preview"),
+        new RibbonCommand("MNU Preview", OpenPreviewCommand, "MNU preview (the file's text)"),
+        new RibbonCommand("Game Preview", OpenGamePreviewCommand, "Game preview (the menu as it looks in game)"),
     };
+
+    /// <summary>
+    /// The name /popmenu opens this menu by: its file name without .mnu (for a menu not saved yet, the name its file would
+    /// get). Used by the Get Strings window.
+    /// </summary>
+    public string PopMenuName => Core.MenuStrings.NameFor(CurrentFile, RootItems.OfType<MenuNodeViewModel>().FirstOrDefault()?.Name);
 
     public string WindowTitle =>
         $"PopMenu Hero — {(CurrentFile is null ? "Untitled" : Path.GetFileName(CurrentFile))}{(IsModified ? " *" : "")}";
@@ -221,6 +228,16 @@ public partial class PopMenuHeroViewModel : ViewModelBase, IEditHost
     private readonly MnuPreviewViewModel _preview = new();
     private Dictionary<MnuNode, (int Start, int End)>? _previewRanges;
 
+    private readonly GamePreviewViewModel _game = new();
+
+    [RelayCommand]
+    private void OpenGamePreview()
+    {
+        _game.IsOpen = true;
+        _game.Set(ToMnuFile(), SelectedNode?.Model);
+        _dialogs.ShowGamePreview(_game);
+    }
+
     [RelayCommand]
     private void OpenPreview()
     {
@@ -235,6 +252,8 @@ public partial class PopMenuHeroViewModel : ViewModelBase, IEditHost
     /// </summary>
     private void UpdatePreview(bool rebuild)
     {
+        if (_game.IsOpen)
+            _game.Set(ToMnuFile(), SelectedNode?.Model);
         if (!_preview.IsOpen)
             return;
 

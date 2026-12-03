@@ -20,5 +20,7 @@ public interface IDialogService
     void OpenUrl(string url);
     /// <summary>Shows (or brings forward) the non-modal MNU preview window.</summary>
     void ShowPreview(CityHelper.Tools.PopMenuHero.ViewModels.MnuPreviewViewModel preview);
+    /// <summary>Shows (or brings forward) the non-modal game-style preview window.</summary>
+    void ShowGamePreview(CityHelper.Tools.PopMenuHero.ViewModels.GamePreviewViewModel preview);
     void CloseWindow();
 }

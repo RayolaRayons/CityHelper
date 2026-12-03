@@ -15,5 +15,8 @@
     <TabItem Header="Icons">
       <ContentControl Content="{Binding Icons}" />
     </TabItem>
+    <TabItem Header="Powers">
+      <ContentControl Content="{Binding Powers}" />
+    </TabItem>
   </TabControl>
 </UserControl>

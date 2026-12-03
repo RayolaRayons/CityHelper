@@ -1,6 +1,4 @@
-using System;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using CityHelper.ViewModels;
 
 namespace CityHelper.Views;
@@ -11,18 +9,14 @@ public partial class PowerPickerWindow : Window
     public PowerPickerWindow()
     {
         InitializeComponent();
-        DataContext = new PowerPickerViewModel();
+        DataContext = new PowerPickerViewModel { IsPicker = true };
+        Picker.PowerSelected += name => Close(name);
+
         // The first time there is no list yet: fetch it right away
         Opened += async (_, _) =>
         {
             if (DataContext is PowerPickerViewModel { HasData: false } vm)
                 await vm.DownloadFirstTimeAsync();
         };
-    }
-
-    private void OnSelect(object? sender, RoutedEventArgs e)
-    {
-        if ((sender as Control)?.DataContext is PowerRow row)
-            Close(row.Name);
     }
 }

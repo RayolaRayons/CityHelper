@@ -1,0 +1,68 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CityHelper.Tools.PopMenuHero.ViewModels"
+        x:Class="CityHelper.Tools.PopMenuHero.Views.MenuStringsWindow"
+        x:DataType="vm:MenuStringsViewModel"
+        Title="Get Strings" Width="640" SizeToContent="Height" MinWidth="520"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+
+  <StackPanel Margin="16" Spacing="14">
+
+    <Grid ColumnDefinitions="110,*">
+      <TextBlock Text="Menu name:" VerticalAlignment="Center" />
+      <TextBox Grid.Column="1" Text="{Binding MenuName}" PlaceholderText="the menu's file name, without .mnu"
+               ToolTip.Tip="The name of the menu's .mnu file. It is filled in from the open menu; /popmenu loads the menu with this name." />
+    </Grid>
+
+    <!-- Macro -->
+    <Border BorderBrush="{DynamicResource ChBorder}" BorderThickness="1" CornerRadius="4" Padding="12">
+      <StackPanel Spacing="8">
+        <TextBlock Text="Macro" FontSize="15" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="110,*">
+          <TextBlock Text="Display name:" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Text="{Binding MacroName}" PlaceholderText="the name shown on the macro button" />
+        </Grid>
+        <Grid ColumnDefinitions="110,*,Auto">
+          <TextBlock Text="Icon:" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Text="{Binding MacroIcon}" PlaceholderText="optional: a texture name (empty = no icon)" />
+          <Button Grid.Column="2" Margin="6,0,0,0" Content="Lookup..." Click="OnLookupIcon"
+                  ToolTip.Tip="Pick a macro image: sections, pictures and texture names" />
+        </Grid>
+        <Grid ColumnDefinitions="110,*,Auto">
+          <TextBlock Text="Macro:" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Text="{Binding MacroText, Mode=OneWay}" IsReadOnly="True"
+                   FontFamily="Cascadia Mono, Consolas, Courier New, monospace"
+                   ToolTip.Tip="Updates as you type. Select it to copy part of it, or use Copy." />
+          <Button Grid.Column="2" Margin="6,0,0,0" Content="Copy" Click="OnCopyMacro" IsEnabled="{Binding CanCopyMacro}"
+                  ToolTip.Tip="Copy the macro command" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- Bind -->
+    <Border BorderBrush="{DynamicResource ChBorder}" BorderThickness="1" CornerRadius="4" Padding="12">
+      <StackPanel Spacing="8">
+        <TextBlock Text="Bind" FontSize="15" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="110,*">
+          <TextBlock Text="Key:" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Text="{Binding BindKey}" PlaceholderText="for example SHIFT+F1" />
+        </Grid>
+        <Grid ColumnDefinitions="110,*,Auto">
+          <TextBlock Text="Bind:" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Text="{Binding BindText, Mode=OneWay}" IsReadOnly="True"
+                   FontFamily="Cascadia Mono, Consolas, Courier New, monospace"
+                   ToolTip.Tip="Updates as you type. Select it to copy part of it, or use Copy." />
+          <Button Grid.Column="2" Margin="6,0,0,0" Content="Copy" Click="OnCopyBind" IsEnabled="{Binding CanCopyBind}"
+                  ToolTip.Tip="Copy the bind command" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <TextBlock Text="A name with a double quote in it is wrapped in &lt;&amp; &amp;&gt; instead of the outside quotes, as a popmenu file does." Opacity="0.65" FontSize="11" TextWrapping="Wrap" />
+
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Foreground="{DynamicResource ChWarn}" />
+      <Button Grid.Column="1" Content="Close" Click="OnClose" IsCancel="True" MinWidth="90" HorizontalContentAlignment="Center" />
+    </Grid>
+  </StackPanel>
+</Window>

@@ -86,8 +86,11 @@
 
     <Style Selector="Border.toolbar Button">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Padding" Value="8,4" />
-      <Setter Property="Margin" Value="1,0" />
+      <Setter Property="Padding" Value="8,7" />
+      <Setter Property="Margin" Value="2,0" />
+      <Setter Property="MinWidth" Value="42" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="CornerRadius" Value="4" />
     </Style>
     <Style Selector="Border.toolbar Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource ChToolHover}" />
@@ -161,13 +164,15 @@
               <Panel>
                 <Button Command="{Binding Command}" ToolTip.Tip="{Binding Tooltip}"
                         IsVisible="{Binding !IsSeparator}">
-                  <PathIcon Data="{Binding Icon}" Width="16" Height="16" />
+                  <PathIcon Data="{Binding Icon}" Width="24" Height="24" />
                 </Button>
-                <Border Width="1" Margin="6,2" Background="{DynamicResource ChBorder}" IsVisible="{Binding IsSeparator}" />
+                <Border Width="1" Height="28" Margin="8,0" Background="{DynamicResource ChBorder}" IsVisible="{Binding IsSeparator}" />
               </Panel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <Button DockPanel.Dock="Left" Content="Get Strings..." Click="OnGetStrings" Margin="0,0,16,0"
+                 ToolTip.Tip="The macro and bind commands that open this menu (/macro, /macro_image, /bind with popmenu), ready to copy" />
         <TextBlock Text="{Binding WindowTitle}" FontWeight="SemiBold"
                    VerticalAlignment="Center" />
       </DockPanel>

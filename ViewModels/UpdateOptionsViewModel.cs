@@ -96,7 +96,7 @@ public sealed class UpdateOptionsViewModel : OptionsSectionViewModel
                 "The badge list (badges-all.json) from hcvault.cityofheroes.dev. Update downloads it (one request).",
                 BadgeInfo, SyncBadgesAsync),
             new("Powers",
-                "The player archetypes, power sets and power names from City of Data (cod.uberguy.net), for the power lookup in PopMenu Hero. A copy is built into the program; Update downloads the current one (a few hundred small requests).",
+                "The player archetypes, power sets and power names from City of Data (cod.uberguy.net), for the power lookup (References > Powers, and the Lookup buttons in PopMenu Hero). A copy is built into the program; Update downloads the current one (a few hundred small requests). A built-in table adds the Incarnate, Inspirations, Prestige, Temporary Powers and extra Epic / Inherent powers, whichever copy is used.",
                 PowerInfoOf, SyncPowersAsync),
         };
     }

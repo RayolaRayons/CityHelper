@@ -46,6 +46,14 @@ public partial class PopMenuHeroView : UserControl
 
     private PopMenuHeroViewModel? Vm => DataContext as PopMenuHeroViewModel;
 
+    /// <summary>Get Strings: the macro and bind commands that open this menu, in a window with copy buttons.</summary>
+    private async void OnGetStrings(object? sender, RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner || Vm is null)
+            return;
+        await new MenuStringsWindow(new MenuStringsViewModel(Vm.PopMenuName)).ShowDialog(owner);
+    }
+
     /// <summary>Icon field: pick a macro image and put its texture name in the field.</summary>
     private async void OnLookupIcon(object? sender, RoutedEventArgs e)
     {

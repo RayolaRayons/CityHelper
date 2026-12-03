@@ -82,5 +82,23 @@ public sealed class DialogService : IDialogService
             window.Show();
     }
 
+    private GamePreviewWindow? _gameWindow;
+
+    public void ShowGamePreview(CityHelper.Tools.PopMenuHero.ViewModels.GamePreviewViewModel preview)
+    {
+        if (_gameWindow is { } existing)
+        {
+            existing.Activate();
+            return;
+        }
+        var window = new GamePreviewWindow(preview);
+        window.Closed += (_, _) => _gameWindow = null;
+        _gameWindow = window;
+        if (Owner is Window owner)
+            window.Show(owner);
+        else
+            window.Show();
+    }
+
     public void CloseWindow() => (Owner as Window)?.Close();
 }

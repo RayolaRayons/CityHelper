@@ -23,19 +23,26 @@ public static class RibbonIcons
     private const string Close = "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z";
     private const string Export = "M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z";
     private const string Plus = Add;
-    private const string Expand = "M12,5.83L15.17,9L16.58,7.59L12,3L7.41,7.59L8.83,9L12,5.83M12,18.17L8.83,15L7.41,16.41L12,21L16.59,16.41L15.17,15L12,18.17Z";
-    private const string Collapse = "M7.41,18.59L8.83,20L12,16.83L15.17,20L16.58,18.59L12,14L7.41,18.59M16.59,5.41L15.17,4L12,7.17L8.83,4L7.41,5.41L12,10L16.59,5.41Z";
+    private const string Expand = "M4,11 L20,11 L20,13 L4,13 Z M12,2 L17.5,7.4 L13.6,7.4 L13.6,9.4 L10.4,9.4 L10.4,7.4 L6.5,7.4 Z M12,22 L17.5,16.6 L13.6,16.6 L13.6,14.6 L10.4,14.6 L10.4,16.6 L6.5,16.6 Z";
+    private const string Collapse = "M4,11 L20,11 L20,13 L4,13 Z M12,9.4 L17.5,4 L13.6,4 L13.6,2 L10.4,2 L10.4,4 L6.5,4 Z M12,14.6 L17.5,20 L13.6,20 L13.6,22 L10.4,22 L10.4,20 L6.5,20 Z";
+    // PopMenu Hero's toolbar: shapes of their own, so Save As, Import and Collapse Root are not mistaken for Save, Open and Collapse All.
+    private const string SaveAs = "F0 M 12.5,7.58 L 4.3,7.58 L 4.3,4.3 L 12.5,4.3 M 10.04,15.78 A 2.46,2.46 0 0,1 7.58,13.32 A 2.46,2.46 0 0,1 10.04,10.86 A 2.46,2.46 0 0,1 12.5,13.32 A 2.46,2.46 0 0,1 10.04,15.78 M 14.14,2.66 L 4.3,2.66 C 3.389,2.66 2.66,3.398 2.66,4.3 L 2.66,15.78 A 1.64,1.64 0 0,0 4.3,17.42 L 15.78,17.42 A 1.64,1.64 0 0,0 17.42,15.78 L 17.42,5.94 L 14.14,2.66 Z M 22.654,13.905 C 22.904,13.656 22.904,13.24 22.654,13.003 L 21.156,11.505 C 20.92,11.256 20.504,11.256 20.254,11.505 L 19.076,12.676 L 21.476,15.076 M 11.32,20.44 L 11.32,22.84 L 13.72,22.84 L 20.798,15.755 L 18.398,13.355 L 11.32,20.44 Z";
+    private const string Import = "M3,14 L5,14 L5,18 L19,18 L19,14 L21,14 L21,20 L3,20 Z M10.4,3 L13.6,3 L13.6,9 L17,9 L12,14.4 L7,9 L10.4,9 Z";
+    private const string CollapseRoot = "M4,3 L20,3 L20,5 L4,5 Z M12,7 L18.5,13.5 L14.2,13.5 L14.2,21 L9.8,21 L9.8,13.5 L5.5,13.5 Z";
+    // A menu panel: a title bar, entries, and a submenu arrow beside it
+    private const string Game = "F0 M4,3 L16,3 Q18,3 18,5 L18,19 Q18,21 16,21 L4,21 Q2,21 2,19 L2,5 Q2,3 4,3 Z M5,6 L15,6 L15,8 L5,8 Z M5,10 L15,10 L15,12.4 L5,12.4 Z M5,14.4 L12,14.4 L12,16.4 L5,16.4 Z M19.5,9 L22.5,12 L19.5,15 Z";
     private const string Eye = "M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z";
 
     // Order matters: more specific keywords first.
     private static readonly (string Keyword, string Data)[] Map =
     {
+        ("save as", SaveAs),
         ("save", Save),
         ("new from folder", Folder),
         ("new", NewFile),
         ("open folder", Folder),
         ("open", FolderOpen),
-        ("import", FolderOpen),
+        ("import", Import),
         ("export", Export),
         ("refresh", Refresh),
         ("reload", Refresh),
@@ -51,18 +58,28 @@ public static class RibbonIcons
         ("paste", Paste),
         ("undo", Undo),
         ("expand", Expand),
+        ("collapse root", CollapseRoot),
         ("collapse", Collapse),
+        ("game", Game),
         ("preview", Eye),
     };
 
     private static readonly Dictionary<string, Geometry?> Cache = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The path data of the icon a label gets (the first keyword that matches), or null if none does.</summary>
+    internal static string? DataFor(string label)
+    {
+        foreach (var (keyword, data) in Map)
+            if (label.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+                return data;
+        return null;
+    }
+
     public static Geometry? For(string label)
     {
         if (Cache.TryGetValue(label, out var cached)) return cached;
-        Geometry? g = null;
-        foreach (var (keyword, data) in Map)
-            if (label.Contains(keyword, StringComparison.OrdinalIgnoreCase)) { g = Geometry.Parse(data); break; }
+        var data = DataFor(label);
+        var g = data is null ? null : Geometry.Parse(data);
         Cache[label] = g;
         return g;
     }

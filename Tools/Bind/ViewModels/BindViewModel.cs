@@ -34,8 +34,25 @@ public sealed partial class BindRowViewModel : ObservableObject
         _remove = remove;
     }
 
-    /// <summary>The command was wrapped in double quotes in the file; they are not shown, and are written back on save.</summary>
+    /// <summary>The command was wrapped in double quotes (or in &lt;&amp; &amp;&gt;) in the file; the wrapping is not shown, and is written back on save.</summary>
     public bool Quoted { get; set; }
+
+    /// <summary>The command as it was in the file, and as it was shown, so a line that is not edited is saved exactly as it was.</summary>
+    public string? OriginalRaw { get; init; }
+    public string? OriginalCommand { get; init; }
+
+    /// <summary>
+    /// The command as it goes into the file. A line that was not edited is written as it was. A command that is new or
+    /// changed gets its wrapping (when the file uses it): double quotes, or &lt;&amp; … &amp;&gt; if the command itself has a
+    /// double quote in it, since quotes outside would then end the string early.
+    /// </summary>
+    public string ToFileCommand()
+    {
+        var command = Command.Trim();
+        if (OriginalRaw is not null && command == OriginalCommand)
+            return OriginalRaw;
+        return Quoted && command.Length > 0 && !CommandQuote.IsWrapped(command) ? CommandQuote.Wrap(command) : command;
+    }
 
     [ObservableProperty] private string _key;
     [ObservableProperty] private string _command;
@@ -224,7 +241,10 @@ public sealed partial class BindViewModel : ViewModelBase
     private BindRowViewModel NewRow(string key, string rawCommand)
     {
         var command = Unquote(rawCommand, out var quoted);
-        return new BindRowViewModel(key, command, () => IsDirty = true, RemoveRow) { Quoted = quoted };
+        return new BindRowViewModel(key, command, () => IsDirty = true, RemoveRow)
+        {
+            Quoted = quoted, OriginalRaw = rawCommand, OriginalCommand = command.Trim(),
+        };
     }
 
     private BindRowViewModel NewBlankRow() => new("", "", () => IsDirty = true, RemoveRow) { Quoted = _quoteNew };
@@ -287,11 +307,8 @@ public sealed partial class BindViewModel : ViewModelBase
             Rows.Add(row);
     }
 
-    private static string Unquote(string text, out bool quoted)
-    {
-        quoted = text.Length >= 2 && text[0] == '"' && text[^1] == '"';
-        return quoted ? text[1..^1] : text;
-    }
+    /// <summary>The command without its wrapping, which is double quotes or &lt;&amp; &amp;&gt;.</summary>
+    internal static string Unquote(string text, out bool quoted) => CommandQuote.Unwrap(text, out quoted);
 
     /// <summary>Raised with the new blank line after Add Bind, so the view can scroll to it and focus it.</summary>
     public event Action<BindRowViewModel>? RowAdded;
@@ -362,9 +379,7 @@ public sealed partial class BindViewModel : ViewModelBase
         foreach (var row in _all)
         {
             var key = string.Concat(row.Key.Where(c => !char.IsWhiteSpace(c)));
-            var command = row.Command.Trim();
-            if (row.Quoted && command.Length > 0 && !(command.Length >= 2 && command[0] == '"' && command[^1] == '"'))
-                command = "\"" + command + "\"";       // the quotes the game expects around this command
+            var command = row.ToFileCommand();
             if (key.Length == 0 && command.Length == 0)
                 continue;
             if (key.Length == 0)

@@ -25,6 +25,9 @@
     <!-- The player power names (archetype > power set > power), for the power lookup -->
     <AvaloniaResource Remove="Assets\Powers.json" />
     <EmbeddedResource Include="Assets\Powers.json" LogicalName="CityHelper.Powers.json" />
+    <!-- The powers the archetype pages leave out (Incarnate, Inspirations, Prestige, Temporary Powers, more Epic / Inherent / Pool), merged in when the list is loaded -->
+    <AvaloniaResource Remove="Assets\powers_table.csv" />
+    <EmbeddedResource Include="Assets\powers_table.csv" LogicalName="CityHelper.PowersTable.csv" />
     <AvaloniaResource Remove="Assets\MacroImages.zip" />
     <EmbeddedResource Include="Assets\MacroImages.zip" LogicalName="CityHelper.MacroImages.zip" />
   </ItemGroup>

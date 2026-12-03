@@ -28,10 +28,20 @@ public sealed class PowerRow
     public string Detail => $"{SetDisplay}  ·  {Group}  ·  {ArchetypeText}";
 }
 
-/// <summary>Search the cached player powers by archetype, power set type (primary, secondary, pool, epic, inherent), power set and name.</summary>
-public sealed partial class PowerPickerViewModel : ViewModelBase
+/// <summary>
+/// Search the cached player powers by drilling down. The first level is the category: Archetype, or one of the types that
+/// belong to no archetype (Pool, Epic, Inherent, Incarnate, Inspirations, Prestige, Temporary Powers). For Archetype the
+/// archetype comes next, and once one is chosen Primary or Secondary; then the power set, which is the last level; and a
+/// search of the names throughout. Power sets with "_silent" in their internal name are hidden.
+/// It is the References > Powers tab (a row's Copy Name) and, with <see cref="IsPicker"/>, the Lookup window of PopMenu Hero
+/// (a row's Select).
+/// </summary>
+public sealed partial class PowerPickerViewModel : ViewModelBase, IStatusSource
 {
     private const int MaxRows = 2000;
+
+    /// <summary>The first-level category whose powers belong to an archetype (its Primary and Secondary sets).</summary>
+    public const string ArchetypeCategory = "Archetype";
 
     private sealed record Flat(string AtName, string AtDisplay, string Group, string SetKey, string SetDisplay, string Name, string Display);
 
@@ -44,24 +54,98 @@ public sealed partial class PowerPickerViewModel : ViewModelBase
         Load();
     }
 
+    /// <summary>First level: everything, the archetype powers, or one of the types that belong to no archetype.</summary>
+    public IReadOnlyList<PowerFilterChoice> Categories { get; } =
+        new[] { new PowerFilterChoice(null, "All categories"), new PowerFilterChoice(ArchetypeCategory, "Archetype") }
+            .Concat(PowerCache.GroupOrder.Where(g => g is not ("Primary" or "Secondary")).Select(g => new PowerFilterChoice(g, g)))
+            .ToList();
+
+    /// <summary>For the Archetype category, after an archetype is chosen.</summary>
+    public IReadOnlyList<PowerFilterChoice> Kinds { get; } =
+        new[] { new PowerFilterChoice(null, "Primary and Secondary"), new PowerFilterChoice("Primary", "Primary"), new PowerFilterChoice("Secondary", "Secondary") };
+
     public IReadOnlyList<PowerFilterChoice> Archetypes { get; private set; } = new[] { new PowerFilterChoice(null, "All archetypes") };
-    public IReadOnlyList<PowerFilterChoice> Types { get; private set; } = new[] { new PowerFilterChoice(null, "All types") };
+
+    /// <summary>The last level: the power sets that the levels above leave.</summary>
     public IReadOnlyList<PowerFilterChoice> PowerSets { get; private set; } = new[] { new PowerFilterChoice(null, "All power sets") };
+
     public IReadOnlyList<PowerRow> Rows { get; private set; } = Array.Empty<PowerRow>();
 
-    [ObservableProperty] private PowerFilterChoice? _selectedArchetype;
-    [ObservableProperty] private PowerFilterChoice? _selectedType;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowArchetype), nameof(ShowKind), nameof(ShowPowerSets))]
+    private PowerFilterChoice? _selectedCategory;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowKind), nameof(ShowPowerSets))]
+    private PowerFilterChoice? _selectedArchetype;
+
+    [ObservableProperty] private PowerFilterChoice? _selectedKind;
     [ObservableProperty] private PowerFilterChoice? _selectedPowerSet;
     [ObservableProperty] private string _search = "";
-    [ObservableProperty] private string _countText = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusBarText))]
+    private string _countText = "";
+
     [ObservableProperty] private string _statusText = "";
+
+    // Each level is shown only when the one above it has been decided
+    private bool IsArchetypeCategory => SelectedCategory?.Key == ArchetypeCategory;
+
+    /// <summary>The archetype filter: only for the Archetype category.</summary>
+    public bool ShowArchetype => IsArchetypeCategory;
+
+    /// <summary>The Primary / Secondary filter: only once an archetype is chosen.</summary>
+    public bool ShowKind => IsArchetypeCategory && SelectedArchetype?.Key is not null;
+
+    /// <summary>The power set filter: once a category is chosen (and, for Archetype, an archetype).</summary>
+    public bool ShowPowerSets => SelectedCategory?.Key is { } category && (category != ArchetypeCategory || SelectedArchetype?.Key is not null);
 
     public bool HasData => _data is not null;
 
-    partial void OnSelectedArchetypeChanged(PowerFilterChoice? value) { RebuildPowerSets(); ApplyFilter(); }
-    partial void OnSelectedTypeChanged(PowerFilterChoice? value) { RebuildPowerSets(); ApplyFilter(); }
+    /// <summary>True in PopMenu Hero's Lookup window, where a row is selected to fill a field; otherwise a row's name is copied.</summary>
+    public bool IsPicker { get; init; }
+
+    public bool IsLookup => !IsPicker;
+
+    public string HelpText => IsPicker
+        ? "Select puts the power's name (for example blaster_ranged.archery.blazing_arrow) into the field."
+        : "Copy Name copies the name as it is shown in the game (Blazing Arrow). Copy System Name copies the full name the game uses (blaster_ranged.archery.blazing_arrow), as used in Power Ready and Power Owned.";
+
+    /// <summary>Shown at the right of the main status bar while this lookup is on screen.</summary>
+    public string StatusBarText => CountText;
+
+    /// <summary>F5 / Refresh: reads the power list again (after an update in Options).</summary>
+    [RelayCommand]
+    private void Refresh() => Load();
+
+    // A choice at one level clears the levels below it, so they never show a choice that no longer applies
+    partial void OnSelectedCategoryChanged(PowerFilterChoice? value) { if (!_loading) { ClearBelow(archetype: true); Refilter(); } }
+    partial void OnSelectedArchetypeChanged(PowerFilterChoice? value) { if (!_loading) { ClearBelow(archetype: false); Refilter(); } }
+    partial void OnSelectedKindChanged(PowerFilterChoice? value) { if (!_loading) { ClearBelow(archetype: false, kind: false); Refilter(); } }
     partial void OnSelectedPowerSetChanged(PowerFilterChoice? value) => ApplyFilter();
     partial void OnSearchChanged(string value) => ApplyFilter();
+
+    private void ClearBelow(bool archetype, bool kind = true)
+    {
+        _loading = true;
+        if (archetype)
+            SelectedArchetype = Archetypes[0];
+        if (kind)
+            SelectedKind = Kinds[0];
+        SelectedPowerSet = null;
+        _loading = false;
+    }
+
+    private void Refilter()
+    {
+        RebuildPowerSets();
+        ApplyFilter();
+    }
+
+    /// <summary>A set that is not meant to be picked (the silent copies of the Incarnate powers).</summary>
+    private static bool IsSilent(string key, string display) =>
+        key.Contains("_silent", StringComparison.OrdinalIgnoreCase) || display.Contains("_silent", StringComparison.OrdinalIgnoreCase);
 
     private void Load()
     {
@@ -71,7 +155,7 @@ public sealed partial class PowerPickerViewModel : ViewModelBase
         _flat = new List<Flat>();
         if (_data is not null)
         {
-            var sets = _data.Sets.ToDictionary(s => s.Key);
+            var sets = _data.Sets.Where(s => !IsSilent(s.Key, s.Display)).ToDictionary(s => s.Key);
             foreach (var at in _data.Archetypes)
                 foreach (var group in PowerCache.GroupOrder)
                     if (at.Groups.TryGetValue(group, out var keys))
@@ -84,39 +168,50 @@ public sealed partial class PowerPickerViewModel : ViewModelBase
         _loading = true;
         Archetypes = new[] { new PowerFilterChoice(null, "All archetypes") }
             .Concat((_data?.Archetypes ?? new()).Select(a => new PowerFilterChoice(a.Name, a.Display))).ToList();
-        Types = new[] { new PowerFilterChoice(null, "All types") }
-            .Concat(PowerCache.GroupOrder.Select(g => new PowerFilterChoice(g, g))).ToList();
         OnPropertyChanged(nameof(Archetypes));
-        OnPropertyChanged(nameof(Types));
+        SelectedCategory = Categories[0];
         SelectedArchetype = Archetypes[0];
-        SelectedType = Types[0];
+        SelectedKind = Kinds[0];
+        SelectedPowerSet = null;
         _loading = false;
 
-        RebuildPowerSets();
-        ApplyFilter();
+        Refilter();
         if (_data is null)
             StatusText = "No power list yet. Update it under Options > Update.";
     }
 
-    /// <summary>The power sets of the chosen archetype and type.</summary>
-    private void RebuildPowerSets()
+    /// <summary>Whether a power is in the category, archetype and Primary / Secondary that are chosen.</summary>
+    private bool Matches(Flat f)
     {
-        if (_loading)
-            return;
-        var keep = SelectedPowerSet?.Key;
-        var sets = _flat.Where(f => MatchesAt(f) && MatchesType(f))
-                        .Select(f => (f.SetKey, f.SetDisplay)).Distinct()
-                        .OrderBy(s => s.SetDisplay, StringComparer.OrdinalIgnoreCase)
-                        .Select(s => new PowerFilterChoice(s.SetKey, s.SetDisplay));
-        PowerSets = new[] { new PowerFilterChoice(null, "All power sets") }.Concat(sets).ToList();
-        OnPropertyChanged(nameof(PowerSets));
-        _loading = true;
-        SelectedPowerSet = PowerSets.FirstOrDefault(s => s.Key == keep) ?? PowerSets[0];
-        _loading = false;
+        var category = SelectedCategory?.Key;
+        if (category is null)
+            return true;
+        if (category != ArchetypeCategory)
+            return f.Group == category;
+
+        if (f.Group is not ("Primary" or "Secondary"))
+            return false;
+        if (SelectedArchetype?.Key is { } archetype && f.AtName != archetype)
+            return false;
+        return SelectedKind?.Key is not { } kind || f.Group == kind;
     }
 
-    private bool MatchesAt(Flat f) => SelectedArchetype?.Key is not { } at || f.AtName == at;
-    private bool MatchesType(Flat f) => SelectedType?.Key is not { } type || f.Group == type;
+    /// <summary>
+    /// The power sets the chosen levels leave. Sets with the same name (Earth Mastery as earth_mastery and as stone_mastery,
+    /// the many Mace Masteries) are one entry; it is chosen by its name and shows the powers of all of them.
+    /// </summary>
+    private void RebuildPowerSets()
+    {
+        var choices = _flat.Where(Matches).Select(f => f.SetDisplay).Distinct(StringComparer.OrdinalIgnoreCase)
+                           .OrderBy(d => d, StringComparer.OrdinalIgnoreCase)
+                           .Select(d => new PowerFilterChoice(d, d));
+
+        PowerSets = new[] { new PowerFilterChoice(null, "All power sets") }.Concat(choices).ToList();
+        OnPropertyChanged(nameof(PowerSets));
+        _loading = true;
+        SelectedPowerSet = PowerSets[0];
+        _loading = false;
+    }
 
     private void ApplyFilter()
     {
@@ -125,7 +220,7 @@ public sealed partial class PowerPickerViewModel : ViewModelBase
         var text = Search.Trim();
         var set = SelectedPowerSet?.Key;
 
-        var matches = _flat.Where(f => MatchesAt(f) && MatchesType(f) && (set is null || f.SetKey == set)
+        var matches = _flat.Where(f => Matches(f) && (set is null || string.Equals(f.SetDisplay, set, StringComparison.OrdinalIgnoreCase))
                                        && (text.Length == 0
                                            || f.Display.Contains(text, StringComparison.OrdinalIgnoreCase)
                                            || f.SetDisplay.Contains(text, StringComparison.OrdinalIgnoreCase)

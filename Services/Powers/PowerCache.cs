@@ -49,7 +49,9 @@ public sealed record PowerDownloadResult(int Powers, string? Error, bool Cancell
 /// </summary>
 public static class PowerCache
 {
-    public static readonly string[] GroupOrder = { "Primary", "Secondary", "Pool", "Epic", "Inherent" };
+    /// <summary>The power set types, in the order the Type filter lists them (the last four come from the built-in table).</summary>
+    public static readonly string[] GroupOrder =
+        { "Primary", "Secondary", "Pool", "Epic", "Inherent", "Incarnate", "Inspirations", "Prestige", "Temporary Powers" };
 
     private const string DataUrl = "https://cod.uberguy.net/homecoming";
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
@@ -59,10 +61,19 @@ public static class PowerCache
 
     private const string ResourceName = "CityHelper.Powers.json";
 
-    /// <summary>The list to use: the downloaded one if there is one, otherwise the copy built into the program.</summary>
-    public static PowerData? Load() => LoadDownloaded() ?? LoadBundled();
+    /// <summary>
+    /// The list to use: the downloaded one if there is one, otherwise the copy built into the program, with the built-in
+    /// table of extra powers (<see cref="PowerExtras"/>) merged in.
+    /// </summary>
+    public static PowerData? Load()
+    {
+        var data = LoadDownloaded() ?? LoadBundled();
+        if (data is not null)
+            PowerExtras.Apply(data);
+        return data;
+    }
 
-    /// <summary>The list downloaded into the cache, or null if there is none (or it can't be read).</summary>
+    /// <summary>The list downloaded into the cache as it was downloaded (without the built-in table), or null if there is none (or it can't be read).</summary>
     public static PowerData? LoadDownloaded()
     {
         try
@@ -75,7 +86,7 @@ public static class PowerCache
         }
     }
 
-    /// <summary>The copy built into the program (Assets\Powers.json), or null if it is missing.</summary>
+    /// <summary>The copy built into the program (Assets\Powers.json) as it is (without the built-in table), or null if it is missing.</summary>
     public static PowerData? LoadBundled()
     {
         using var stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourceName);
