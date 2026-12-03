@@ -363,3 +363,7 @@ MigrationBackup/
 FodyWeavers.xsd
 # Build output of build/build.ps1
 dist/
+
+# Source folders that the patterns above would otherwise hide
+!Tools/Logs/
+!Tools/Backup/

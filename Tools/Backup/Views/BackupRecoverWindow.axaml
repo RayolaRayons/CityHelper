@@ -1,0 +1,39 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CityHelper.Tools.Backup.ViewModels"
+        x:Class="CityHelper.Tools.Backup.Views.BackupRecoverWindow"
+        x:DataType="vm:BackupRecoverViewModel"
+        Title="Recover from Backup" Width="560" SizeToContent="Height" MaxHeight="720" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+
+  <StackPanel Margin="20" Spacing="10">
+    <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBlock Text="Tick the items to put back. Nothing is ticked to begin with; files in the backup replace the files that are there now."
+               Opacity="0.7" FontSize="11" TextWrapping="Wrap" />
+
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Classes="mini" Content="Select All" Click="OnSelectAll" Padding="8,2" FontSize="11" />
+      <Button Classes="mini" Content="Select None" Click="OnSelectNone" Padding="8,2" FontSize="11" />
+    </StackPanel>
+
+    <Border BorderBrush="{DynamicResource ChBorder}" BorderThickness="1" Padding="8">
+      <ScrollViewer MaxHeight="420">
+        <ItemsControl ItemsSource="{Binding Items}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RecoverItem">
+              <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" />
+                <TextBlock Grid.Column="1" Text="{Binding DetailText}" Opacity="0.7" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Recover" Click="OnRecover" IsEnabled="{Binding AnyChecked}" MinWidth="100" HorizontalContentAlignment="Center" />
+      <Button Content="Cancel" Click="OnCancel" IsCancel="True" IsDefault="True" MinWidth="100" HorizontalContentAlignment="Center" />
+    </StackPanel>
+  </StackPanel>
+</Window>

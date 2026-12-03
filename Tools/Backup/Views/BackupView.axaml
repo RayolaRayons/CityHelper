@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CityHelper.Tools.Backup.ViewModels"
+             x:Class="CityHelper.Tools.Backup.Views.BackupView"
+             x:DataType="vm:BackupViewModel">
+
+  <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Top" Spacing="8">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <Button Content="Create Backup" Click="OnCreate" Padding="18,6"
+                ToolTip.Tip="Save a zipped snapshot of the items chosen under Options &gt; Config Sync &amp; Backup, for the selected installation and account" />
+        <Button Content="Recover..." Click="OnRecover" Padding="18,6" IsEnabled="{Binding SelectedBackup, Converter={x:Static ObjectConverters.IsNotNull}}"
+                ToolTip.Tip="Choose which items of the selected backup to put back" />
+        <Button Content="Delete" Click="OnDelete" Padding="14,6" IsEnabled="{Binding SelectedBackup, Converter={x:Static ObjectConverters.IsNotNull}}"
+                ToolTip.Tip="Delete the selected backup file" />
+        <Border Width="1" Background="{DynamicResource ChBorder}" Margin="6,2" />
+        <Button Content="Refresh" Command="{Binding RefreshCommand}" Padding="14,6" />
+        <Button Content="Open Folder" Click="OnOpenFolder" Padding="14,6" />
+      </StackPanel>
+      <TextBlock Text="{Binding LocationText}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+      <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource ChWarn}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="170,150,130,*,90" Margin="12,12,12,2">
+      <TextBlock Grid.Column="0" Text="Date" FontWeight="SemiBold" Opacity="0.8" />
+      <TextBlock Grid.Column="1" Text="Installation" FontWeight="SemiBold" Opacity="0.8" />
+      <TextBlock Grid.Column="2" Text="Account" FontWeight="SemiBold" Opacity="0.8" />
+      <TextBlock Grid.Column="3" Text="Items" FontWeight="SemiBold" Opacity="0.8" />
+      <TextBlock Grid.Column="4" Text="Size" FontWeight="SemiBold" Opacity="0.8" HorizontalAlignment="Right" />
+    </Grid>
+
+    <Border BorderBrush="{DynamicResource ChBorder}" BorderThickness="1">
+      <ListBox ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" SelectionMode="Single">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:BackupRow">
+            <Grid ColumnDefinitions="170,150,130,*,90">
+              <TextBlock Grid.Column="0" Text="{Binding DateText}" />
+              <TextBlock Grid.Column="1" Text="{Binding Installation}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="2" Text="{Binding Account}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="3" Text="{Binding ItemsText}" TextTrimming="CharacterEllipsis" Opacity="0.85"
+                         ToolTip.Tip="{Binding ItemsText}" />
+              <TextBlock Grid.Column="4" Text="{Binding SizeText}" HorizontalAlignment="Right" Opacity="0.85" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+  </DockPanel>
+</UserControl>

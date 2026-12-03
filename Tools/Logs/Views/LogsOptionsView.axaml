@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CityHelper.Tools.Logs.ViewModels"
+             x:Class="CityHelper.Tools.Logs.Views.LogsOptionsView"
+             x:DataType="vm:LogsOptionsViewModel">
+
+  <StackPanel Spacing="12">
+    <TextBlock Text="Log Viewer" FontSize="14" FontWeight="SemiBold" />
+    <ContentControl Content="{Binding Viewer}" />
+
+    <Border BorderBrush="{DynamicResource ChBorder}" BorderThickness="0,1,0,0" Margin="0,8,0,0" />
+
+    <TextBlock Text="Log Manager" FontSize="14" FontWeight="SemiBold" />
+    <ContentControl Content="{Binding Manager}" />
+  </StackPanel>
+</UserControl>

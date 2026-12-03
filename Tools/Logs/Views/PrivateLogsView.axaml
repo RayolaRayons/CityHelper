@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CityHelper.Tools.Logs.ViewModels"
+             xmlns:v="using:CityHelper.Tools.Logs.Views"
+             xmlns:p="using:CityHelper.Tools.Logs.PrivateLogs"
+             x:Class="CityHelper.Tools.Logs.Views.PrivateLogsView"
+             x:DataType="vm:PrivateLogsViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="ListBoxItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Focusable" Value="False" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ChSelectedRow}" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel Margin="12">
+    <!-- Account, display toggles and search -->
+    <StackPanel DockPanel.Dock="Top" Spacing="8">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+        <TextBlock Text="Account:" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}"
+                  PlaceholderText="No private logs"
+                  ToolTip.Tip="The people you have private chats with: one file per account in the logs\private folder" />
+        <TextBlock Grid.Column="2" Text="{Binding CountText}" VerticalAlignment="Center" Opacity="0.7" />
+      </Grid>
+      <TextBlock Text="{Binding AccountCharactersText}" Opacity="0.7" FontSize="12" TextTrimming="CharacterEllipsis"
+                 ToolTip.Tip="{Binding AccountCharactersText}" />
+
+      <WrapPanel ItemSpacing="8" LineSpacing="6">
+        <ToggleButton Content="Dates" IsChecked="{Binding ShowDates}" ToolTip.Tip="Show the date on each message" />
+        <ToggleButton Content="Times" IsChecked="{Binding ShowTimes}" ToolTip.Tip="Show the time on each message" />
+        <ToggleButton Content="Names" IsChecked="{Binding ShowNames}" ToolTip.Tip="Show the character name on each message (tells you sent show an arrow and the name they went to)" />
+        <Border Width="1" Background="{DynamicResource ChBorder}" Margin="6,2" />
+        <ToggleButton Content="Sent" IsChecked="{Binding ShowSent}" ToolTip.Tip="Show the tells you sent (the lines that start with --&gt;)" />
+        <ToggleButton Content="Received" IsChecked="{Binding ShowReceived}" ToolTip.Tip="Show the messages from the other person" />
+        <Border Width="1" Background="{DynamicResource ChBorder}" Margin="6,2" />
+        <Button Content="Refresh" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="Read the folder and the open chat from disk again (F5)" />
+        <Border Width="1" Background="{DynamicResource ChBorder}" Margin="6,2" />
+        <Button Content="Remove AFK Messages" Command="{Binding RemoveAfkCommand}"
+                ToolTip.Tip="Remove every message that contains [AUTO-REPLY -- User is away], sent or received, from the open log. It asks first, and keeps a copy of the log if copies are on (Options > Logs)." />
+      </WrapPanel>
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBox Text="{Binding SearchText}" Width="320" PlaceholderText="search the messages"
+                 ToolTip.Tip="Only the messages with this text (or from this name) are listed, and the text is marked" />
+      </StackPanel>
+      <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource ChWarn}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <!-- Find an account by the name of a character -->
+    <DockPanel DockPanel.Dock="Right" Width="280" Margin="12,10,0,0">
+      <TextBlock DockPanel.Dock="Top" Text="Find account by character" FontWeight="SemiBold" />
+      <TextBox DockPanel.Dock="Top" Margin="0,6,0,0" Text="{Binding CharacterQuery}" PlaceholderText="character name"
+               ToolTip.Tip="Type part of a character name; the matches show the account each was seen in. Click one to open that account." />
+      <Button DockPanel.Dock="Top" Margin="0,8,0,0" Command="{Binding ScanCommand}"
+              ToolTip.Tip="Read every private log and keep the character names of each in the cache (Cache\PrivateLogs). Logs that have not changed since the last scan are skipped.">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <PathIcon Width="14" Height="14"
+                    Data="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
+          <TextBlock Text="Scan Characters" />
+        </StackPanel>
+      </Button>
+      <TextBlock DockPanel.Dock="Top" Margin="0,6,0,6" Text="{Binding KnownText}" Opacity="0.7" FontSize="11" TextWrapping="Wrap" />
+      <Border BorderBrush="{DynamicResource ChBorder}" BorderThickness="1">
+        <ListBox ItemsSource="{Binding CharacterResults}" SelectedItem="{Binding SelectedCharacterResult}" SelectionMode="Single">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="p:CharacterMatch">
+              <TextBlock Text="{Binding Display}" Margin="8,3" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+    </DockPanel>
+
+    <!-- The chat -->
+    <Border Margin="0,10,0,0" BorderBrush="{DynamicResource ChBorder}" BorderThickness="1" Background="{DynamicResource ChLogBg}">
+      <Grid>
+        <ListBox ItemsSource="{Binding Lines}" SelectionMode="Single" Background="Transparent"
+                 FontFamily="Cascadia Mono, Consolas, Courier New, monospace" FontSize="12.5"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:PrivateLineRow">
+              <v:PrivateLineText Row="{Binding}" Margin="8,1"
+                                 Highlight="{Binding $parent[ListBox].((vm:PrivateLogsViewModel)DataContext).SearchText}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- A log over 100 MB takes a while to read: say so instead of showing the chat before it -->
+        <Border IsVisible="{Binding IsLoadingLarge}" Background="{DynamicResource ChLogBg}">
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" MinWidth="360">
+            <TextBlock Text="{Binding LoadingText}" FontSize="15" HorizontalAlignment="Center" />
+            <ProgressBar IsIndeterminate="True" />
+            <TextBlock Text="This is a very large log, so reading it can take a while." Opacity="0.65" FontSize="12"
+                       HorizontalAlignment="Center" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+  </DockPanel>
+</UserControl>
